@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>🐾 PetReminder — напоминания о питомцах</title>
 
-<!-- ===== ИКОНКА САЙТА ===== -->
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' style='stop-color:%23667eea'/%3E%3Cstop offset='100%25' style='stop-color:%23764ba2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='22' fill='url(%23g)'/%3E%3Ctext x='50' y='72' font-size='60' text-anchor='middle'%3E🐾%3C/text%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' style='stop-color:%23667eea'/%3E%3Cstop offset='100%25' style='stop-color:%23764ba2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='22' fill='url(%23g)'/%3E%3Ctext x='50' y='72' font-size='60' text-anchor='middle'%3E🐾%3C/text%3E%3C/svg%3E">
 <meta name="theme-color" content="#667eea">
 <meta name="description" content="PetReminder — напоминания о питомцах, задачи, серия дней, XP и награды.">
 
 <style>
+/* ... весь CSS без изменений ... */
 :root{
   --gradient-bg:linear-gradient(135deg,#667eea 0%,#764ba2 100%);
   --gradient-action:linear-gradient(135deg,#43e97b 0%,#38f9d7 100%);
@@ -419,6 +419,13 @@ input:focus,select:focus{border-color:#667eea;box-shadow:0 0 0 4px rgba(102,126,
 
     <div id="profile-status-container"></div>
 
+    <!-- 🆔 USER ID -->
+    <div class="profile-section-title">🆔 Ваш ID</div>
+    <div class="setting-row" style="gap:10px;">
+      <div class="setting-label" style="flex:1;font-family:monospace;font-size:12px;word-break:break-all;user-select:all;" id="profile-user-id-display">—</div>
+      <button type="button" class="shop-item-btn" id="copy-user-id">📋 Копировать</button>
+    </div>
+
     <div class="profile-section-title">📊 Статистика</div>
     <div class="stats-grid">
       <div class="stat-card streak-stat"><div class="stat-value" id="stat-streak">0</div><div class="stat-label">🔥 Серия</div></div>
@@ -487,68 +494,31 @@ input:focus,select:focus{border-color:#667eea;box-shadow:0 0 0 4px rgba(102,126,
   </div>
 </div>
 
-<!-- Premium: ручной перевод + проверка статуса -->
 <div class="modal-overlay" id="premium-modal">
   <div class="modal" style="position:relative;max-width:460px;">
-
     <div id="pay-step-form">
       <h3>💳 Перевод на карту</h3>
-      <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">
-        Выберите тариф, переведите точную сумму и нажмите кнопку ниже
-      </p>
-
-      <div id="plans-grid-container">
-        <div class="plans-grid" id="plans-grid"></div>
-      </div>
-
-      <div class="pay-summary">
-        <span>Сумма к переводу</span>
-        <span id="pay-total">9.90 BYN</span>
-      </div>
-
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">Выберите тариф, переведите точную сумму и нажмите кнопку ниже</p>
+      <div id="plans-grid-container"><div class="plans-grid" id="plans-grid"></div></div>
+      <div class="pay-summary"><span>Сумма к переводу</span><span id="pay-total">9.90 BYN</span></div>
       <div style="background:var(--section-bg);border-radius:12px;padding:16px;margin:12px 0;text-align:center;">
-        <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:1px;">
-          Номер карты получателя
-        </div>
-        <div style="font-size:1.3rem;font-weight:800;letter-spacing:2px;color:var(--text-main);">
-          9112 3801 6572 0253
-        </div>
-        <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">
-          Получатель: Егор К.
-        </div>
+        <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:1px;">Номер карты получателя</div>
+        <div style="font-size:1.3rem;font-weight:800;letter-spacing:2px;color:var(--text-main);">9112 3801 6572 0253</div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">Получатель: Егор К.</div>
       </div>
-
-      <input
-        type="text"
-        id="payer-last4"
-        placeholder="Последние 4 цифры ВАШЕЙ карты"
-        maxlength="4"
-        inputmode="numeric"
-        style="width:100%;margin-bottom:12px;"
-      >
-
-      <button type="button" class="btn-save" id="btn-i-paid" style="width:100%;">
-        ✅ Я перевёл — отправить уведомление
-      </button>
-      <button type="button" class="btn-cancel" id="pay-close" style="width:100%;margin-top:10px;">
-        Отмена
-      </button>
-
-      <div class="pay-secure" style="margin-top:10px;">
-        🔒 После проверки перевода Premium будет активирован
-      </div>
+      <input type="text" id="payer-last4" placeholder="Последние 4 цифры ВАШЕЙ карты" maxlength="4" inputmode="numeric" style="width:100%;margin-bottom:12px;">
+      <button type="button" class="btn-save" id="btn-i-paid" style="width:100%;">✅ Я перевёл — отправить уведомление</button>
+      <button type="button" class="btn-cancel" id="pay-close" style="width:100%;margin-top:10px;">Отмена</button>
+      <div class="pay-secure" style="margin-top:10px;">🔒 После проверки перевода Premium будет активирован</div>
     </div>
 
     <div class="processing-overlay" id="pay-processing">
       <div class="spinner"></div>
       <div class="processing-text" id="proc-text">Ожидание подтверждения оплаты…</div>
       <div class="processing-sub" id="proc-sub">Premium активируется после проверки перевода</div>
-      <button type="button" class="btn-save" id="btn-check-payment" style="margin-top:16px;width:100%;">
-        🔄 Проверить оплату
-      </button>
+      <button type="button" class="btn-save" id="btn-check-payment" style="margin-top:16px;width:100%;">🔄 Проверить оплату</button>
       <button type="button" class="btn-cancel" id="proc-close" style="margin-top:8px;">Закрыть</button>
     </div>
-
   </div>
 </div>
 
@@ -578,7 +548,6 @@ profile = {...DEF, ...profile};
 if(!profile.history) profile.history={};
 if(!profile.pass) profile.pass={startDate:null,progress:0,claimed:[],premiumPass:false};
 
-// Постоянный ID пользователя — для проверки статуса оплаты
 if (!profile.userId) {
   profile.userId = 'u_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   saveProfile();
@@ -808,7 +777,7 @@ window.claimPassReward=(lvl)=>{
 };
 
 /* ============================================================
-   PREMIUM (ручной перевод + проверка статуса)
+   PREMIUM
    ============================================================ */
 function isPremiumActive(){
   if(!profile.isPremium) return false;
@@ -874,7 +843,7 @@ document.getElementById('btn-i-paid').addEventListener('click',async()=>{
   try{
     const res=await fetch(WORKER_URL,{
       method:'POST',
-      headers:{'Content-Type':'application/json'},
+      headers:{'Content-Type':'application/json','Accept':'application/json'},
       body:JSON.stringify({
         userId: profile.userId,
         plan: planName,
@@ -883,32 +852,40 @@ document.getElementById('btn-i-paid').addEventListener('click',async()=>{
         userName: profile.name || 'Гость'
       })
     });
-    const data=await res.json();
-    if(data.ok){
+    const raw = await res.text();
+    console.log('[Worker POST] status:', res.status, 'body:', raw);
+    let data;
+    try { data = JSON.parse(raw); } catch { data = { ok:false, error:'non-JSON response: '+raw.slice(0,120) }; }
+    if(res.ok && data.ok){
       showToast('✅ Уведомление отправлено! Ожидайте подтверждения.','success');
       document.getElementById('pay-step-form').style.display='none';
       document.getElementById('pay-processing').classList.add('active');
     }else{
-      showToast('Ошибка: '+(data.error||'попробуйте позже'),'error');
+      showToast(`Ошибка ${res.status}: ${(data.error||'попробуйте позже').toString().slice(0,120)}`,'error');
       btn.disabled=false; btn.textContent='✅ Я перевёл — отправить уведомление';
     }
   }catch(e){
+    console.error('[Worker POST] network error:', e);
     showToast('Ошибка сети. Проверьте подключение.','error');
     btn.disabled=false; btn.textContent='✅ Я перевёл — отправить уведомление';
   }
 });
 
-// ===== Проверка оплаты (Вариант В) =====
 document.getElementById('btn-check-payment')?.addEventListener('click', async () => {
   const btn = document.getElementById('btn-check-payment');
   btn.disabled = true;
   btn.textContent = 'Проверка…';
 
   try {
-    const res = await fetch(`${WORKER_URL}/check?id=${profile.userId}`);
-    const data = await res.json();
+    const res = await fetch(`${WORKER_URL}/check?id=${encodeURIComponent(profile.userId)}`, {
+      headers: {'Accept':'application/json'}
+    });
+    const raw = await res.text();
+    console.log('[Worker GET /check] status:', res.status, 'body:', raw);
+    let data;
+    try { data = JSON.parse(raw); } catch { data = { ok:false, error:'non-JSON response' }; }
 
-    if (data.ok && data.status === 'paid') {
+    if (res.ok && data.ok && data.status === 'paid') {
       profile.isPremium = true;
       profile.premiumPlan = selectedPlan;
       if (selectedPlan === 'forever') {
@@ -925,16 +902,17 @@ document.getElementById('btn-check-payment')?.addEventListener('click', async ()
       createConfetti();
       playRewardSound();
       showToast('👑 Premium активирован!', 'reward');
-    } else if (data.ok && data.status === 'pending') {
+    } else if (res.ok && data.ok && data.status === 'pending') {
       showToast('⏳ Оплата ещё не подтверждена. Попробуйте через минуту.', 'info');
       btn.disabled = false;
       btn.textContent = '🔄 Проверить оплату';
     } else {
-      showToast('❌ Заказ не найден. Возможно, истёк срок.', 'error');
+      showToast(`❌ ${res.status}: ${(data.error||'заказ не найден').toString().slice(0,120)}`, 'error');
       btn.disabled = false;
       btn.textContent = '🔄 Проверить оплату';
     }
   } catch (e) {
+    console.error('[Worker GET /check] network error:', e);
     showToast('Ошибка сети. Попробуйте позже.', 'error');
     btn.disabled = false;
     btn.textContent = '🔄 Проверить оплату';
@@ -1046,7 +1024,7 @@ function createConfetti(){
 function showToast(msg,type='info'){
   const t=document.createElement('div'); t.textContent=msg;
   const colors={success:'linear-gradient(135deg,#43e97b,#38f9d7)',error:'linear-gradient(135deg,#fa709a,#fee140)',info:'linear-gradient(135deg,#4facfe,#00f2fe)',reward:'linear-gradient(135deg,#f7971e,#ffd200)'};
-  Object.assign(t.style,{position:'fixed',bottom:'24px',left:'50%',transform:'translateX(-50%) translateY(100px)',padding:'14px 24px',background:colors[type]||colors.info,color:type==='success'?'#0d3b2e':type==='reward'?'#4a2600':'#fff',borderRadius:'12px',fontWeight:'600',boxShadow:'0 10px 40px rgba(0,0,0,.2)',zIndex:'10000',transition:'transform .5s cubic-bezier(.34,1.56,.64,1)',fontSize:'14px'});
+  Object.assign(t.style,{position:'fixed',bottom:'24px',left:'50%',transform:'translateX(-50%) translateY(100px)',padding:'14px 24px',background:colors[type]||colors.info,color:type==='success'?'#0d3b2e':type==='reward'?'#4a2600':'#fff',borderRadius:'12px',fontWeight:'600',boxShadow:'0 10px 40px rgba(0,0,0,.2)',zIndex:'10000',transition:'transform .5s cubic-bezier(.34,1.56,.64,1)',fontSize:'14px',maxWidth:'90vw'});
   document.body.appendChild(t);
   requestAnimationFrame(()=>{t.style.transform='translateX(-50%) translateY(0)';});
   setTimeout(()=>{t.style.transform='translateX(-50%) translateY(100px)';setTimeout(()=>t.remove(),500);},2800);
@@ -1282,6 +1260,24 @@ function openProfile(){
   document.getElementById('stat-streak').textContent=profile.streak||0;
   document.getElementById('stat-tasks').textContent=getCompletedCount();
   document.getElementById('stat-pets').textContent=pets.length;
+
+  // 🆔 User ID
+  document.getElementById('profile-user-id-display').textContent = profile.userId;
+  document.getElementById('copy-user-id').onclick = () => {
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(profile.userId)
+        .then(()=>showToast('🆔 ID скопирован','success'))
+        .catch(()=>showToast('Не удалось скопировать','error'));
+    } else {
+      // fallback
+      const ta=document.createElement('textarea');
+      ta.value=profile.userId; document.body.appendChild(ta); ta.select();
+      try{ document.execCommand('copy'); showToast('🆔 ID скопирован','success'); }
+      catch{ showToast('Не удалось скопировать','error'); }
+      ta.remove();
+    }
+  };
+
   renderAvatarPickers(); renderNextReward(); renderRewards(); renderPass(); renderProfileStatus(); renderPayments(); renderShop();
   const mg=document.getElementById('melody-grid');
   mg.innerHTML=Object.entries(MELODIES).map(([k,m])=>`<button type="button" class="melody-option ${k===profile.melody?'selected':''}" data-melody="${k}">${m.name}</button>`).join('');
