@@ -1,2642 +1,1400 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>🐾 PetReminder — напоминания о питомцах</title>
-  <style>
-    :root {
-      --gradient-bg: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      --gradient-food: linear-gradient(135deg, #ff9a56 0%, #ff6b6b 100%);
-      --gradient-walk: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-      --gradient-med: linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%);
-      --gradient-groom: linear-gradient(135deg, #f6d365 0%, #fda085 100%);
-      --gradient-action: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
-      --gradient-danger: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
-      --gradient-fire: linear-gradient(135deg, #f12711 0%, #f5af19 100%);
-      --gradient-xp: linear-gradient(135deg, #8e2de2 0%, #4a00e0 100%);
-      --gradient-legend: linear-gradient(135deg, #f7971e 0%, #ffd200 50%, #f7971e 100%);
-      --shadow-soft: 0 10px 40px rgba(0, 0, 0, 0.12);
-      --shadow-hover: 0 20px 60px rgba(0, 0, 0, 0.18);
-      --radius: 20px;
-      --card-bg: rgba(255, 255, 255, 0.95);
-      --card-solid: #ffffff;
-      --text-main: #2d3748;
-      --text-muted: #718096;
-      --text-soft: #a0aec0;
-      --input-border: #e2e8f0;
-      --input-bg: #ffffff;
-      --task-bg: #f8fafc;
-      --task-hover: #f1f5f9;
-      --section-bg: #f7fafc;
-    }
-
-    [data-theme="dark"] {
-      --gradient-bg: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-      --shadow-soft: 0 10px 40px rgba(0, 0, 0, 0.5);
-      --shadow-hover: 0 20px 60px rgba(0, 0, 0, 0.7);
-      --card-bg: rgba(30, 41, 59, 0.95);
-      --card-solid: #1e293b;
-      --text-main: #e2e8f0;
-      --text-muted: #94a3b8;
-      --text-soft: #64748b;
-      --input-border: #334155;
-      --input-bg: #0f172a;
-      --task-bg: #0f172a;
-      --task-hover: #1e293b;
-      --section-bg: #0f172a;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-      background: var(--gradient-bg);
-      background-attachment: fixed;
-      color: var(--text-main);
-      min-height: 100vh;
-      padding: 24px;
-      overflow-x: hidden;
-      position: relative;
-      transition: background 0.5s, color 0.3s;
-    }
-
-    .bg-animated {
-      position: fixed;
-      inset: 0;
-      z-index: -1;
-      overflow: hidden;
-      pointer-events: none;
-    }
-
-    .bg-animated::before,
-    .bg-animated::after {
-      content: '';
-      position: absolute;
-      border-radius: 50%;
-      filter: blur(80px);
-      opacity: 0.4;
-      transition: background 0.5s;
-    }
-
-    .bg-animated::before {
-      width: 500px; height: 500px;
-      background: #ff9a56;
-      top: -150px; left: -150px;
-      animation: float 20s ease-in-out infinite;
-    }
-
-    .bg-animated::after {
-      width: 600px; height: 600px;
-      background: #4facfe;
-      bottom: -200px; right: -200px;
-      animation: float 25s ease-in-out infinite reverse;
-    }
-
-    [data-theme="dark"] .bg-animated::before { background: #4a00e0; }
-    [data-theme="dark"] .bg-animated::after { background: #0f3460; }
-
-    @keyframes float {
-      0%, 100% { transform: translate(0, 0) scale(1); }
-      50% { transform: translate(80px, 60px) scale(1.15); }
-    }
-
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 16px;
-      max-width: 900px;
-      margin: 0 auto 20px;
-      animation: slideDown 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-
-    @keyframes slideDown {
-      from { opacity: 0; transform: translateY(-30px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    h1 {
-      color: white;
-      font-size: 2rem;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
-    }
-
-    .paw {
-      display: inline-block;
-      animation: wiggle 2s ease-in-out infinite;
-    }
-
-    @keyframes wiggle {
-      0%, 100% { transform: rotate(0deg) scale(1); }
-      25% { transform: rotate(-12deg) scale(1.1); }
-      75% { transform: rotate(12deg) scale(1.1); }
-    }
-
-    .gradient-text {
-      background: linear-gradient(135deg, #ffe259 0%, #ffa751 100%);
-      -webkit-background-clip: text;
-      background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    .header-right {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    button {
-      font-family: inherit;
-      font-size: 14px;
-      font-weight: 600;
-      border: none;
-      border-radius: 12px;
-      padding: 12px 20px;
-      cursor: pointer;
-      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-      position: relative;
-      overflow: hidden;
-    }
-
-    button::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: rgba(255, 255, 255, 0.3);
-      transform: translateX(-100%);
-      transition: transform 0.5s;
-    }
-
-    button:hover::before { transform: translateX(100%); }
-
-    .btn-bell, .btn-profile, .btn-theme {
-      background: rgba(255, 255, 255, 0.2);
-      color: white;
-      backdrop-filter: blur(10px);
-      border: 2px solid rgba(255, 255, 255, 0.3);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .btn-bell:hover, .btn-profile:hover, .btn-theme:hover {
-      background: rgba(255, 255, 255, 0.35);
-      transform: translateY(-3px) scale(1.03);
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-    }
-
-    .btn-profile, .btn-theme {
-      padding: 8px;
-      border-radius: 50%;
-      width: 48px;
-      height: 48px;
-      justify-content: center;
-      font-size: 1.3rem;
-    }
-
-    .btn-theme { font-size: 1.2rem; }
-
-    .bell-icon {
-      display: inline-block;
-      transition: transform 0.3s;
-    }
-
-    .btn-bell:hover .bell-icon {
-      animation: ring 0.6s ease-in-out;
-    }
-
-    @keyframes ring {
-      0%, 100% { transform: rotate(0); }
-      20%, 60% { transform: rotate(20deg); }
-      40%, 80% { transform: rotate(-20deg); }
-    }
-
-    .btn-primary {
-      background: var(--gradient-action);
-      color: #0d3b2e;
-      box-shadow: 0 6px 20px rgba(67, 233, 123, 0.4);
-    }
-
-    .btn-primary:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 12px 30px rgba(67, 233, 123, 0.6);
-    }
-
-    main {
-      max-width: 900px;
-      margin: 0 auto;
-    }
-
-    section { margin-bottom: 32px; }
-
-    section h2 {
-      color: white;
-      font-size: 1.5rem;
-      margin-bottom: 16px;
-      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
-    }
-
-    .card {
-      background: var(--card-bg);
-      backdrop-filter: blur(20px);
-      border-radius: var(--radius);
-      padding: 24px;
-      box-shadow: var(--shadow-soft);
-      transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-      color: var(--text-main);
-    }
-
-    .card:hover {
-      transform: translateY(-5px);
-      box-shadow: var(--shadow-hover);
-    }
-
-    form {
-      display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-top: 16px;
-    }
-
-    input, select {
-      flex: 1;
-      min-width: 160px;
-      padding: 14px 18px;
-      border: 2px solid var(--input-border);
-      border-radius: 12px;
-      font-size: 15px;
-      font-family: inherit;
-      background: var(--input-bg);
-      color: var(--text-main);
-      transition: all 0.3s;
-      outline: none;
-    }
-
-    input:focus, select:focus {
-      border-color: #667eea;
-      box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.15);
-      transform: translateY(-2px);
-    }
-
-    /* ===== XP-бар ===== */
-    .xp-bar-container {
-      max-width: 900px;
-      margin: 0 auto 24px;
-      background: rgba(255, 255, 255, 0.2);
-      backdrop-filter: blur(10px);
-      border-radius: 16px;
-      padding: 14px 20px;
-      border: 2px solid rgba(255, 255, 255, 0.3);
-      animation: fadeInUp 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s backwards;
-    }
-
-    .xp-info {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      color: white;
-      font-size: 13px;
-      font-weight: 600;
-      margin-bottom: 8px;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .xp-level-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--gradient-xp);
-      padding: 4px 12px;
-      border-radius: 10px;
-      box-shadow: 0 4px 15px rgba(142, 45, 226, 0.4);
-    }
-
-    .xp-track {
-      height: 10px;
-      background: rgba(0, 0, 0, 0.2);
-      border-radius: 5px;
-      overflow: hidden;
-    }
-
-    .xp-fill {
-      height: 100%;
-      background: linear-gradient(90deg, #ffe259 0%, #ffa751 100%);
-      border-radius: 5px;
-      transition: width 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
-      box-shadow: 0 0 15px rgba(255, 226, 89, 0.6);
-      position: relative;
-    }
-
-    .xp-fill::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.5), transparent);
-      animation: shimmer 2s infinite;
-    }
-
-    @keyframes shimmer {
-      0% { transform: translateX(-100%); }
-      100% { transform: translateX(100%); }
-    }
-
-    /* ===== Карточка питомца ===== */
-    .pet-card {
-      background: var(--card-solid);
-      border-radius: var(--radius);
-      padding: 24px;
-      margin-bottom: 20px;
-      box-shadow: var(--shadow-soft);
-      animation: cardPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
-      transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-      position: relative;
-      color: var(--text-main);
-    }
-
-    .pet-card:hover {
-      transform: translateY(-6px) scale(1.01);
-      box-shadow: var(--shadow-hover);
-    }
-
-    @keyframes cardPop {
-      0% { opacity: 0; transform: scale(0.9) translateY(20px); }
-      100% { opacity: 1; transform: scale(1) translateY(0); }
-    }
-
-    .pet-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 16px;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .pet-card h3 {
-      font-size: 1.4rem;
-      color: var(--text-main);
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .streak-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 12px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 700;
-      background: var(--section-bg);
-      color: var(--text-muted);
-      transition: all 0.3s;
-    }
-
-    .streak-badge.active {
-      background: var(--gradient-fire);
-      color: white;
-      box-shadow: 0 4px 15px rgba(241, 39, 17, 0.4);
-      animation: firePulse 2s ease-in-out infinite;
-    }
-
-    @keyframes firePulse {
-      0%, 100% { transform: scale(1); box-shadow: 0 4px 15px rgba(241, 39, 17, 0.4); }
-      50% { transform: scale(1.05); box-shadow: 0 6px 25px rgba(241, 39, 17, 0.6); }
-    }
-
-    .btn-add-task {
-      background: var(--gradient-action);
-      color: #0d3b2e;
-      padding: 10px 18px;
-      font-size: 13px;
-      border-radius: 10px;
-      box-shadow: 0 4px 15px rgba(67, 233, 123, 0.35);
-    }
-
-    .btn-add-task:hover {
-      transform: translateY(-2px) scale(1.05);
-      box-shadow: 0 8px 25px rgba(67, 233, 123, 0.55);
-    }
-
-    .btn-delete {
-      background: var(--gradient-danger);
-      color: white;
-      padding: 10px 14px;
-      font-size: 16px;
-      border-radius: 10px;
-      box-shadow: 0 4px 15px rgba(250, 112, 154, 0.35);
-    }
-
-    .btn-delete:hover {
-      transform: translateY(-2px) rotate(8deg) scale(1.1);
-    }
-
-    .tasks-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin-top: 12px;
-    }
-
-    .task-item {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      padding: 14px 16px;
-      border-radius: 14px;
-      background: var(--task-bg);
-      border-left: 5px solid;
-      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-      animation: taskSlideIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
-      color: var(--text-main);
-    }
-
-    @keyframes taskSlideIn {
-      from { opacity: 0; transform: translateX(-20px); }
-      to { opacity: 1; transform: translateX(0); }
-    }
-
-    .task-item:hover {
-      transform: translateX(6px);
-      background: var(--task-hover);
-    }
-
-    .task-item.food { border-left-color: #ff9a56; }
-    .task-item.walk { border-left-color: #4facfe; }
-    .task-item.med { border-left-color: #a18cd1; }
-    .task-item.groom { border-left-color: #f6d365; }
-
-    [data-theme="light"] .task-item.food { background: linear-gradient(90deg, #fff5ec, #f8fafc); }
-    [data-theme="light"] .task-item.walk { background: linear-gradient(90deg, #ecfdf5, #f8fafc); }
-    [data-theme="light"] .task-item.med { background: linear-gradient(90deg, #f5f0ff, #f8fafc); }
-    [data-theme="light"] .task-item.groom { background: linear-gradient(90deg, #fef9e7, #f8fafc); }
-
-    .task-icon { font-size: 1.6rem; flex-shrink: 0; }
-
-    .task-info { flex: 1; min-width: 0; }
-
-    .task-name {
-      font-weight: 600;
-      font-size: 15px;
-      color: var(--text-main);
-      margin-bottom: 2px;
-    }
-
-    .task-time {
-      font-size: 13px;
-      color: var(--text-muted);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .task-time::before {
-      content: '⏰';
-      font-size: 12px;
-    }
-
-    .task-actions { display: flex; gap: 6px; flex-shrink: 0; }
-
-    .btn-done {
-      background: var(--gradient-action);
-      color: #0d3b2e;
-      padding: 8px 14px;
-      font-size: 13px;
-      border-radius: 10px;
-      box-shadow: 0 3px 10px rgba(67, 233, 123, 0.3);
-    }
-
-    .btn-done:hover {
-      transform: scale(1.08);
-      box-shadow: 0 6px 18px rgba(67, 233, 123, 0.5);
-    }
-
-    .btn-remove-task {
-      background: #fee2e2;
-      color: #dc2626;
-      padding: 8px 12px;
-      font-size: 14px;
-      border-radius: 10px;
-    }
-
-    [data-theme="dark"] .btn-remove-task { background: #7f1d1d; color: #fecaca; }
-
-    .btn-remove-task:hover { transform: scale(1.1) rotate(-8deg); }
-
-    .task-done-badge {
-      font-size: 12px;
-      color: #059669;
-      background: #d1fae5;
-      padding: 4px 10px;
-      border-radius: 8px;
-      font-weight: 600;
-      white-space: nowrap;
-    }
-
-    [data-theme="dark"] .task-done-badge { background: #064e3b; color: #6ee7b7; }
-
-    .no-tasks {
-      text-align: center;
-      padding: 30px 20px;
-      color: var(--text-soft);
-      font-size: 14px;
-      background: var(--section-bg);
-      border-radius: 14px;
-      border: 2px dashed var(--input-border);
-      margin-top: 12px;
-    }
-
-    .empty {
-      text-align: center;
-      padding: 60px 20px;
-      color: white;
-      font-size: 1.1rem;
-      background: rgba(255, 255, 255, 0.15);
-      border-radius: var(--radius);
-      backdrop-filter: blur(10px);
-      border: 2px dashed rgba(255, 255, 255, 0.4);
-      animation: pulse 2.5s ease-in-out infinite;
-    }
-
-    @keyframes pulse {
-      0%, 100% { transform: scale(1); opacity: 0.9; }
-      50% { transform: scale(1.02); opacity: 1; }
-    }
-
-    .fade-in-up {
-      animation: fadeInUp 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
-    }
-
-    .pets-list.fade-in-up { animation-delay: 0.15s; }
-
-    @keyframes fadeInUp {
-      from { opacity: 0; transform: translateY(30px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    /* ===== Модалки ===== */
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.5);
-      backdrop-filter: blur(8px);
-      z-index: 1000;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.3s;
-    }
-
-    .modal-overlay.active {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    .modal {
-      background: var(--card-solid);
-      border-radius: var(--radius);
-      padding: 28px;
-      max-width: 500px;
-      width: 100%;
-      max-height: 90vh;
-      overflow-y: auto;
-      box-shadow: 0 25px 80px rgba(0, 0, 0, 0.3);
-      transform: scale(0.8) translateY(30px);
-      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-      color: var(--text-main);
-    }
-
-    .modal-overlay.active .modal {
-      transform: scale(1) translateY(0);
-    }
-
-    .modal h3 {
-      font-size: 1.4rem;
-      margin-bottom: 20px;
-      color: var(--text-main);
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .modal-form {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .modal-form label {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-muted);
-      margin-bottom: 6px;
-      display: block;
-    }
-
-    .modal-form input,
-    .modal-form select {
-      width: 100%;
-      min-width: 0;
-    }
-
-    .task-type-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-      margin-bottom: 4px;
-    }
-
-    .type-option {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 12px 14px;
-      border: 2px solid var(--input-border);
-      border-radius: 12px;
-      cursor: pointer;
-      font-size: 14px;
-      font-weight: 500;
-      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-      background: var(--input-bg);
-      text-align: left;
-      color: var(--text-main);
-    }
-
-    .type-option:hover {
-      border-color: var(--text-soft);
-      transform: translateY(-2px);
-    }
-
-    .type-option.selected {
-      border-color: #667eea;
-      background: rgba(102, 126, 234, 0.15);
-      color: #667eea;
-      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.25);
-    }
-
-    .type-option .type-icon { font-size: 1.3rem; }
-
-    .modal-actions {
-      display: flex;
-      gap: 10px;
-      margin-top: 10px;
-    }
-
-    .btn-cancel {
-      flex: 1;
-      background: var(--section-bg);
-      color: var(--text-muted);
-    }
-
-    .btn-cancel:hover {
-      background: var(--input-border);
-      transform: translateY(-2px);
-    }
-
-    .btn-save {
-      flex: 2;
-      background: var(--gradient-action);
-      color: #0d3b2e;
-      box-shadow: 0 6px 20px rgba(67, 233, 123, 0.4);
-    }
-
-    .btn-save:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 12px 30px rgba(67, 233, 123, 0.6);
-    }
-
-    /* ===== Профиль ===== */
-    .profile-header {
-      display: flex;
-      align-items: center;
-      gap: 20px;
-      margin-bottom: 24px;
-      padding-bottom: 20px;
-      border-bottom: 2px solid var(--section-bg);
-    }
-
-    .profile-avatar {
-      width: 80px;
-      height: 80px;
-      border-radius: 50%;
-      background: var(--gradient-bg);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 2.5rem;
-      flex-shrink: 0;
-      box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
-      cursor: pointer;
-      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-      position: relative;
-      overflow: hidden;
-    }
-
-    .profile-avatar:hover {
-      transform: scale(1.08) rotate(5deg);
-      box-shadow: 0 12px 35px rgba(102, 126, 234, 0.6);
-    }
-
-    .profile-avatar.legendary {
-      box-shadow: 0 0 30px rgba(255, 210, 0, 0.8), 0 0 60px rgba(247, 151, 30, 0.5);
-      animation: legendaryGlow 2s ease-in-out infinite;
-    }
-
-    @keyframes legendaryGlow {
-      0%, 100% { box-shadow: 0 0 30px rgba(255, 210, 0, 0.8), 0 0 60px rgba(247, 151, 30, 0.5); }
-      50% { box-shadow: 0 0 50px rgba(255, 210, 0, 1), 0 0 100px rgba(247, 151, 30, 0.8); }
-    }
-
-    .profile-info h3 {
-      font-size: 1.5rem;
-      color: var(--text-main);
-      margin-bottom: 4px;
-    }
-
-    .profile-info p {
-      color: var(--text-muted);
-      font-size: 14px;
-    }
-
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
-      margin-bottom: 24px;
-    }
-
-    .stat-card {
-      padding: 16px;
-      border-radius: 14px;
-      text-align: center;
-      transition: transform 0.3s;
-    }
-
-    .stat-card:hover { transform: translateY(-3px); }
-
-    .stat-card.streak-stat {
-      background: var(--gradient-fire);
-      color: white;
-      box-shadow: 0 6px 20px rgba(241, 39, 17, 0.3);
-    }
-
-    .stat-card.tasks-stat {
-      background: var(--gradient-action);
-      color: #0d3b2e;
-      box-shadow: 0 6px 20px rgba(67, 233, 123, 0.3);
-    }
-
-    .stat-card.pets-stat {
-      background: var(--gradient-walk);
-      color: #0369a1;
-      box-shadow: 0 6px 20px rgba(79, 172, 254, 0.3);
-    }
-
-    .stat-value {
-      font-size: 2rem;
-      font-weight: 800;
-      line-height: 1;
-      margin-bottom: 4px;
-    }
-
-    .stat-label {
-      font-size: 12px;
-      font-weight: 600;
-      opacity: 0.85;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-
-    .profile-section-title {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text-soft);
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      margin-bottom: 12px;
-      margin-top: 8px;
-    }
-
-    .profile-form {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      margin-bottom: 20px;
-    }
-
-    .profile-form input { width: 100%; }
-
-    /* ===== Коллекционные аватарки ===== */
-    .avatar-sections {
-      margin-bottom: 16px;
-    }
-
-    .avatar-subsection {
-      margin-bottom: 16px;
-    }
-
-    .avatar-subsection-title {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-muted);
-      margin-bottom: 8px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .avatar-subsection-title .count {
-      background: var(--section-bg);
-      padding: 2px 8px;
-      border-radius: 6px;
-      font-size: 11px;
-      color: var(--text-soft);
-    }
-
-    .emoji-grid {
-      display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      gap: 8px;
-    }
-
-    .emoji-option {
-      aspect-ratio: 1;
-      border-radius: 12px;
-      border: 2px solid var(--input-border);
-      background: var(--input-bg);
-      font-size: 1.4rem;
-      cursor: pointer;
-      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0;
-      color: var(--text-main);
-      position: relative;
-    }
-
-    .emoji-option:hover:not(.locked) {
-      transform: scale(1.15);
-      border-color: var(--text-soft);
-    }
-
-    .emoji-option.selected {
-      border-color: #667eea;
-      background: rgba(102, 126, 234, 0.15);
-      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
-      transform: scale(1.05);
-    }
-
-    /* Редкие аватарки */
-    .emoji-option.rare {
-      background: linear-gradient(135deg, rgba(79, 172, 254, 0.15), rgba(0, 242, 254, 0.15));
-      border-color: #4facfe;
-    }
-
-    .emoji-option.rare:hover:not(.locked) {
-      box-shadow: 0 0 15px rgba(79, 172, 254, 0.5);
-    }
-
-    .emoji-option.epic {
-      background: linear-gradient(135deg, rgba(161, 140, 209, 0.2), rgba(251, 194, 235, 0.2));
-      border-color: #a18cd1;
-    }
-
-    .emoji-option.epic:hover:not(.locked) {
-      box-shadow: 0 0 15px rgba(161, 140, 209, 0.6);
-    }
-
-    .emoji-option.legendary {
-      background: var(--gradient-legend);
-      background-size: 200% 200%;
-      border-color: #f7971e;
-      animation: legendaryShift 3s ease infinite;
-      color: #4a2600;
-    }
-
-    @keyframes legendaryShift {
-      0%, 100% { background-position: 0% 50%; }
-      50% { background-position: 100% 50%; }
-    }
-
-    .emoji-option.legendary:hover:not(.locked) {
-      box-shadow: 0 0 25px rgba(255, 210, 0, 0.8);
-      transform: scale(1.2);
-    }
-
-    .emoji-option.locked {
-      cursor: not-allowed;
-      opacity: 0.5;
-      position: relative;
-    }
-
-    .emoji-option.locked::after {
-      content: '🔒';
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: rgba(0, 0, 0, 0.4);
-      border-radius: 10px;
-      font-size: 1rem;
-    }
-
-    .emoji-option.locked .lock-tooltip {
-      display: none;
-    }
-
-    .emoji-option.locked:hover .lock-tooltip {
-      display: block;
-      position: absolute;
-      bottom: calc(100% + 6px);
-      left: 50%;
-      transform: translateX(-50%);
-      background: #2d3748;
-      color: white;
-      padding: 6px 10px;
-      border-radius: 8px;
-      font-size: 11px;
-      font-weight: 600;
-      white-space: nowrap;
-      z-index: 10;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-    }
-
-    .emoji-option.locked:hover .lock-tooltip::after {
-      content: '';
-      position: absolute;
-      top: 100%;
-      left: 50%;
-      transform: translateX(-50%);
-      border: 5px solid transparent;
-      border-top-color: #2d3748;
-    }
-
-    .emoji-option.just-unlocked {
-      animation: unlockPop 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-
-    @keyframes unlockPop {
-      0% { transform: scale(0); opacity: 0; }
-      50% { transform: scale(1.3); }
-      100% { transform: scale(1); opacity: 1; }
-    }
-
-    /* ===== Прогресс к следующей награде ===== */
-    .next-reward-card {
-      background: linear-gradient(135deg, rgba(247, 151, 30, 0.15), rgba(255, 210, 0, 0.15));
-      border: 2px solid rgba(247, 151, 30, 0.4);
-      border-radius: 14px;
-      padding: 16px;
-      margin-bottom: 20px;
-    }
-
-    .next-reward-header {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 10px;
-    }
-
-    .next-reward-emoji {
-      font-size: 2rem;
-      width: 48px;
-      height: 48px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: var(--gradient-legend);
-      border-radius: 12px;
-      box-shadow: 0 4px 15px rgba(247, 151, 30, 0.4);
-    }
-
-    .next-reward-info {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .next-reward-title {
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--text-main);
-      margin-bottom: 2px;
-    }
-
-    .next-reward-desc {
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    .next-reward-progress {
-      height: 8px;
-      background: rgba(0, 0, 0, 0.1);
-      border-radius: 4px;
-      overflow: hidden;
-    }
-
-    .next-reward-progress-fill {
-      height: 100%;
-      background: var(--gradient-fire);
-      border-radius: 4px;
-      transition: width 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
-      box-shadow: 0 0 10px rgba(241, 39, 17, 0.5);
-    }
-
-    /* ===== Награды (список) ===== */
-    .rewards-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-
-    .reward-card {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 12px;
-      border-radius: 12px;
-      background: var(--section-bg);
-      border: 2px solid transparent;
-      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-      position: relative;
-      overflow: hidden;
-    }
-
-    .reward-card.unlocked {
-      background: linear-gradient(135deg, rgba(255, 210, 0, 0.15), rgba(247, 151, 30, 0.15));
-      border-color: rgba(247, 151, 30, 0.4);
-    }
-
-    .reward-card.unlocked:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 8px 25px rgba(247, 151, 30, 0.3);
-    }
-
-    .reward-card.locked { opacity: 0.5; }
-
-    .reward-emoji {
-      font-size: 1.8rem;
-      width: 44px;
-      height: 44px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: var(--input-bg);
-      border-radius: 10px;
-      flex-shrink: 0;
-    }
-
-    .reward-card.unlocked .reward-emoji {
-      background: var(--gradient-legend);
-      background-size: 200% 200%;
-      animation: legendaryShift 3s ease infinite;
-      box-shadow: 0 4px 15px rgba(247, 151, 30, 0.4);
-    }
-
-    .reward-info { flex: 1; min-width: 0; }
-
-    .reward-name {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text-main);
-      margin-bottom: 2px;
-    }
-
-    .reward-req {
-      font-size: 11px;
-      color: var(--text-muted);
-    }
-
-    .reward-card.unlocked .reward-req { color: #d97706; font-weight: 600; }
-
-    /* ===== Настройки ===== */
-    .setting-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 14px 16px;
-      background: var(--section-bg);
-      border-radius: 12px;
-      margin-bottom: 10px;
-      transition: background 0.3s;
-    }
-
-    .setting-row:hover { background: var(--task-hover); }
-
-    .setting-label {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--text-main);
-    }
-
-    .setting-label .setting-icon { font-size: 1.2rem; }
-
-    .toggle {
-      position: relative;
-      width: 50px;
-      height: 28px;
-      background: var(--input-border);
-      border-radius: 14px;
-      cursor: pointer;
-      transition: background 0.3s;
-      flex-shrink: 0;
-    }
-
-    .toggle.active { background: var(--gradient-action); }
-
-    .toggle::after {
-      content: '';
-      position: absolute;
-      top: 3px;
-      left: 3px;
-      width: 22px;
-      height: 22px;
-      background: white;
-      border-radius: 50%;
-      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
-    }
-
-    .toggle.active::after { transform: translateX(22px); }
-
-    .melody-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
-    .melody-option {
-      padding: 12px;
-      border: 2px solid var(--input-border);
-      border-radius: 12px;
-      background: var(--input-bg);
-      color: var(--text-main);
-      cursor: pointer;
-      font-size: 13px;
-      font-weight: 600;
-      text-align: left;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-
-    .melody-option:hover {
-      transform: translateY(-2px);
-      border-color: var(--text-soft);
-    }
-
-    .melody-option.selected {
-      border-color: #667eea;
-      background: rgba(102, 126, 234, 0.15);
-      color: #667eea;
-      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.25);
-    }
-
-    /* ===== Достижения ===== */
-    .achievements-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-
-    .achievement {
-      text-align: center;
-      padding: 12px 8px;
-      border-radius: 12px;
-      background: var(--section-bg);
-      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-      filter: grayscale(1);
-      opacity: 0.4;
-    }
-
-    .achievement.unlocked {
-      filter: grayscale(0);
-      opacity: 1;
-      background: linear-gradient(135deg, rgba(254, 249, 231, 0.8), rgba(255, 245, 236, 0.8));
-      box-shadow: 0 4px 15px rgba(255, 154, 86, 0.25);
-    }
-
-    [data-theme="dark"] .achievement.unlocked {
-      background: linear-gradient(135deg, rgba(120, 53, 15, 0.4), rgba(124, 45, 18, 0.4));
-    }
-
-    .achievement:hover { transform: translateY(-3px) scale(1.05); }
-
-    .achievement-icon { font-size: 1.8rem; margin-bottom: 4px; }
-
-    .achievement-name {
-      font-size: 10px;
-      font-weight: 600;
-      color: var(--text-muted);
-      line-height: 1.2;
-    }
-
-    /* ===== Календарь ===== */
-    .calendar-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
-      gap: 8px;
-    }
-
-    .calendar-title {
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--text-main);
-    }
-
-    .calendar-nav {
-      background: var(--section-bg);
-      color: var(--text-main);
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-size: 14px;
-    }
-
-    .calendar-nav:hover { background: var(--input-border); }
-
-    .calendar-grid {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 4px;
-    }
-
-    .calendar-dow {
-      text-align: center;
-      font-size: 10px;
-      font-weight: 700;
-      color: var(--text-soft);
-      padding: 4px 0;
-      text-transform: uppercase;
-    }
-
-    .calendar-day {
-      aspect-ratio: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-main);
-      background: var(--section-bg);
-      transition: all 0.3s;
-      position: relative;
-    }
-
-    .calendar-day.other-month { opacity: 0.3; }
-
-    .calendar-day.today {
-      border: 2px solid #667eea;
-      box-shadow: 0 0 10px rgba(102, 126, 234, 0.4);
-    }
-
-    .calendar-day.completed-1 { background: linear-gradient(135deg, #a7f3d0, #6ee7b7); color: #064e3b; }
-    .calendar-day.completed-2 { background: linear-gradient(135deg, #6ee7b7, #34d399); color: #064e3b; }
-    .calendar-day.completed-3 { background: linear-gradient(135deg, #34d399, #10b981); color: white; }
-    .calendar-day.completed-many {
-      background: linear-gradient(135deg, #10b981, #059669);
-      color: white;
-      box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
-    }
-
-    .calendar-day:hover { transform: scale(1.15); z-index: 2; cursor: default; }
-
-    /* ===== График ===== */
-    .chart-container {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 8px;
-      height: 160px;
-      padding: 16px 8px 0;
-      margin-bottom: 8px;
-    }
-
-    .chart-bar-wrapper {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      height: 100%;
-      gap: 6px;
-    }
-
-    .chart-bar-value {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-main);
-      min-height: 16px;
-    }
-
-    .chart-bar-container {
-      flex: 1;
-      width: 100%;
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-    }
-
-    .chart-bar {
-      width: 70%;
-      min-height: 4px;
-      border-radius: 6px 6px 0 0;
-      background: var(--gradient-action);
-      transition: height 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
-      position: relative;
-      box-shadow: 0 4px 15px rgba(67, 233, 123, 0.3);
-    }
-
-    .chart-bar.zero { background: var(--section-bg); box-shadow: none; }
-
-    .chart-bar.zero::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: repeating-linear-gradient(
-        45deg,
-        transparent,
-        transparent 4px,
-        var(--input-border) 4px,
-        var(--input-border) 8px
-      );
-      border-radius: 6px 6px 0 0;
-      opacity: 0.5;
-    }
-
-    .chart-bar-label {
-      font-size: 10px;
-      font-weight: 600;
-      color: var(--text-muted);
-      text-transform: uppercase;
-    }
-
-    .chart-bar.today-bar {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.5);
-    }
-
-    /* ===== Конфетти ===== */
-    #confetti-container {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 9999;
-    }
-
-    .confetti {
-      position: absolute;
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      animation: confetti-fall 1.2s ease-out forwards;
-    }
-
-    @keyframes confetti-fall {
-      0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
-      100% { transform: translate(var(--x), var(--y)) rotate(720deg); opacity: 0; }
-    }
-
-    /* ===== Баннеры ===== */
-    .banner {
-      position: fixed;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%) scale(0);
-      padding: 30px 50px;
-      border-radius: 20px;
-      z-index: 10001;
-      text-align: center;
-      transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
-      pointer-events: none;
-      color: white;
-      max-width: 90vw;
-    }
-
-    .banner.show { transform: translate(-50%, -50%) scale(1); }
-
-    .banner-title {
-      font-size: 2rem;
-      font-weight: 800;
-      margin-bottom: 8px;
-    }
-
-    .banner-subtitle {
-      font-size: 1rem;
-      opacity: 0.9;
-    }
-
-    .banner-emoji {
-      font-size: 4rem;
-      margin-bottom: 12px;
-      display: block;
-    }
-
-    .level-up-banner {
-      background: var(--gradient-xp);
-      box-shadow: 0 25px 80px rgba(142, 45, 226, 0.6);
-    }
-
-    .reward-banner {
-      background: var(--gradient-legend);
-      background-size: 200% 200%;
-      animation: legendaryShift 2s ease infinite;
-      box-shadow: 0 25px 80px rgba(247, 151, 30, 0.7);
-      color: #4a2600;
-    }
-
-    @media (max-width: 600px) {
-      h1 { font-size: 1.5rem; }
-      header { flex-direction: column; align-items: stretch; }
-      form { flex-direction: column; }
-      .pet-header { flex-direction: column; align-items: stretch; }
-      .task-type-grid { grid-template-columns: 1fr; }
-      .stats-grid { grid-template-columns: 1fr; }
-      .emoji-grid { grid-template-columns: repeat(4, 1fr); }
-      .achievements-grid { grid-template-columns: repeat(2, 1fr); }
-      .header-right { justify-content: flex-end; }
-      .melody-grid { grid-template-columns: 1fr; }
-      .calendar-day { font-size: 10px; }
-      .rewards-grid { grid-template-columns: 1fr; }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🐾 PetReminder — напоминания о питомцах</title>
+<style>
+:root{
+  --gradient-bg:linear-gradient(135deg,#667eea 0%,#764ba2 100%);
+  --gradient-action:linear-gradient(135deg,#43e97b 0%,#38f9d7 100%);
+  --gradient-danger:linear-gradient(135deg,#fa709a 0%,#fee140 100%);
+  --gradient-fire:linear-gradient(135deg,#f12711 0%,#f5af19 100%);
+  --gradient-xp:linear-gradient(135deg,#8e2de2 0%,#4a00e0 100%);
+  --gradient-legend:linear-gradient(135deg,#f7971e 0%,#ffd200 50%,#f7971e 100%);
+  --gradient-walk:linear-gradient(135deg,#4facfe 0%,#00f2fe 100%);
+  --shadow-soft:0 10px 40px rgba(0,0,0,.12);
+  --shadow-hover:0 20px 60px rgba(0,0,0,.18);
+  --radius:20px;
+  --card-bg:rgba(255,255,255,.95);
+  --card-solid:#fff;
+  --text-main:#2d3748;--text-muted:#718096;--text-soft:#a0aec0;
+  --input-border:#e2e8f0;--input-bg:#fff;--task-bg:#f8fafc;--task-hover:#f1f5f9;--section-bg:#f7fafc;
+  --ui-frame:none;--ui-bg-overlay:none;--ui-font:'Segoe UI',system-ui,-apple-system,sans-serif;
+}
+[data-theme="dark"]{
+  --gradient-bg:linear-gradient(135deg,#1a1a2e 0%,#16213e 50%,#0f3460 100%);
+  --shadow-soft:0 10px 40px rgba(0,0,0,.5);--shadow-hover:0 20px 60px rgba(0,0,0,.7);
+  --card-bg:rgba(30,41,59,.95);--card-solid:#1e293b;
+  --text-main:#e2e8f0;--text-muted:#94a3b8;--text-soft:#64748b;
+  --input-border:#334155;--input-bg:#0f172a;--task-bg:#0f172a;--task-hover:#1e293b;--section-bg:#0f172a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--ui-font);background:var(--gradient-bg);background-attachment:fixed;color:var(--text-main);min-height:100vh;padding:24px;overflow-x:hidden;position:relative;transition:background .5s,color .3s}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:-1;background:var(--ui-bg-overlay);opacity:.5;transition:background .5s}
+body[data-frame="gold"] .card,body[data-frame="gold"] .pet-card,body[data-frame="gold"] .modal{box-shadow:0 0 0 3px rgba(247,151,30,.6),0 10px 40px rgba(247,151,30,.3)!important}
+body[data-frame="neon"] .card,body[data-frame="neon"] .pet-card,body[data-frame="neon"] .modal{box-shadow:0 0 20px rgba(0,242,254,.6),0 0 40px rgba(142,45,226,.4)!important}
+body[data-frame="aurora"] .card,body[data-frame="aurora"] .pet-card,body[data-frame="aurora"] .modal{border:2px solid transparent;background-image:linear-gradient(var(--card-solid),var(--card-solid)),linear-gradient(135deg,#43e97b,#38f9d7,#4facfe,#a18cd1);background-origin:border-box;background-clip:padding-box,border-box}
+.bg-animated{position:fixed;inset:0;z-index:-2;overflow:hidden;pointer-events:none}
+.bg-animated::before,.bg-animated::after{content:'';position:absolute;border-radius:50%;filter:blur(80px);opacity:.4;transition:background .5s}
+.bg-animated::before{width:500px;height:500px;background:#ff9a56;top:-150px;left:-150px;animation:float 20s ease-in-out infinite}
+.bg-animated::after{width:600px;height:600px;background:#4facfe;bottom:-200px;right:-200px;animation:float 25s ease-in-out infinite reverse}
+[data-theme="dark"] .bg-animated::before{background:#4a00e0}
+[data-theme="dark"] .bg-animated::after{background:#0f3460}
+@keyframes float{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(80px,60px) scale(1.15)}}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;max-width:900px;margin:0 auto 20px;animation:slideDown .6s cubic-bezier(.34,1.56,.64,1)}
+@keyframes slideDown{from{opacity:0;transform:translateY(-30px)}to{opacity:1;transform:translateY(0)}}
+h1{color:#fff;font-size:2rem;display:flex;align-items:center;gap:12px;text-shadow:0 4px 20px rgba(0,0,0,.2)}
+.paw{display:inline-block;animation:wiggle 2s ease-in-out infinite}
+@keyframes wiggle{0%,100%{transform:rotate(0) scale(1)}25%{transform:rotate(-12deg) scale(1.1)}75%{transform:rotate(12deg) scale(1.1)}}
+.gradient-text{background:linear-gradient(135deg,#ffe259 0%,#ffa751 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.header-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+button{font-family:inherit;font-size:14px;font-weight:600;border:none;border-radius:12px;padding:12px 20px;cursor:pointer;transition:all .3s cubic-bezier(.34,1.56,.64,1);position:relative;overflow:hidden}
+button::before{content:'';position:absolute;inset:0;background:rgba(255,255,255,.3);transform:translateX(-100%);transition:transform .5s}
+button:hover::before{transform:translateX(100%)}
+.btn-bell,.btn-profile,.btn-theme{background:rgba(255,255,255,.2);color:#fff;backdrop-filter:blur(10px);border:2px solid rgba(255,255,255,.3);display:flex;align-items:center;gap:8px}
+.btn-bell:hover,.btn-profile:hover,.btn-theme:hover{background:rgba(255,255,255,.35);transform:translateY(-3px) scale(1.03);box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.btn-profile,.btn-theme{padding:8px;border-radius:50%;width:48px;height:48px;justify-content:center;font-size:1.3rem}
+.bell-icon{display:inline-block;transition:transform .3s}
+.btn-bell:hover .bell-icon{animation:ring .6s ease-in-out}
+@keyframes ring{0%,100%{transform:rotate(0)}20%,60%{transform:rotate(20deg)}40%,80%{transform:rotate(-20deg)}}
+.btn-primary{background:var(--gradient-action);color:#0d3b2e;box-shadow:0 6px 20px rgba(67,233,123,.4)}
+.btn-primary:hover{transform:translateY(-3px);box-shadow:0 12px 30px rgba(67,233,123,.6)}
+main{max-width:900px;margin:0 auto}
+section{margin-bottom:32px}
+section h2{color:#fff;font-size:1.5rem;margin-bottom:16px;text-shadow:0 2px 10px rgba(0,0,0,.2)}
+.card{background:var(--card-bg);backdrop-filter:blur(20px);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow-soft);transition:all .4s cubic-bezier(.34,1.56,.64,1);color:var(--text-main)}
+.card:hover{transform:translateY(-5px);box-shadow:var(--shadow-hover)}
+form{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
+input,select{flex:1;min-width:160px;padding:14px 18px;border:2px solid var(--input-border);border-radius:12px;font-size:15px;font-family:inherit;background:var(--input-bg);color:var(--text-main);transition:all .3s;outline:none}
+input:focus,select:focus{border-color:#667eea;box-shadow:0 0 0 4px rgba(102,126,234,.15);transform:translateY(-2px)}
+
+.pet-type-picker{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px;margin-bottom:8px}
+.pet-type-btn{padding:14px 8px;border:2px solid var(--input-border);border-radius:14px;background:var(--input-bg);color:var(--text-main);cursor:pointer;font-size:11px;font-weight:600;text-align:center;transition:all .3s cubic-bezier(.34,1.56,.64,1);display:flex;flex-direction:column;align-items:center;gap:4px}
+.pet-type-btn .pt-icon{font-size:1.8rem;transition:transform .3s}
+.pet-type-btn:hover{border-color:#667eea;transform:translateY(-3px)}
+.pet-type-btn:hover .pt-icon{transform:scale(1.2) rotate(-8deg)}
+.pet-type-btn.selected{border-color:#667eea;background:rgba(102,126,234,.15);box-shadow:0 6px 20px rgba(102,126,234,.3);transform:scale(1.05)}
+.pet-type-btn.selected .pt-icon{animation:petBounce .6s cubic-bezier(.34,1.56,.64,1)}
+@keyframes petBounce{0%{transform:scale(1)}40%{transform:scale(1.4) rotate(-15deg)}100%{transform:scale(1.15)}}
+@keyframes emojiFly{0%{opacity:1;transform:translate(0,0) scale(1) rotate(0)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.3) rotate(360deg)}}
+.flying-emoji{position:fixed;font-size:1.6rem;pointer-events:none;z-index:9999;animation:emojiFly 1s ease-out forwards}
+
+.xp-bar-container{max-width:900px;margin:0 auto 24px;background:rgba(255,255,255,.2);backdrop-filter:blur(10px);border-radius:16px;padding:14px 20px;border:2px solid rgba(255,255,255,.3);animation:fadeInUp .6s cubic-bezier(.34,1.56,.64,1) .2s backwards}
+.xp-info{display:flex;justify-content:space-between;align-items:center;color:#fff;font-size:13px;font-weight:600;margin-bottom:8px;flex-wrap:wrap;gap:8px}
+.xp-level-badge{display:inline-flex;align-items:center;gap:6px;background:var(--gradient-xp);padding:4px 12px;border-radius:10px;box-shadow:0 4px 15px rgba(142,45,226,.4)}
+.xp-track{height:10px;background:rgba(0,0,0,.2);border-radius:5px;overflow:hidden}
+.xp-fill{height:100%;background:linear-gradient(90deg,#ffe259 0%,#ffa751 100%);border-radius:5px;transition:width .8s cubic-bezier(.34,1.56,.64,1);box-shadow:0 0 15px rgba(255,226,89,.6);position:relative}
+.xp-fill::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);animation:shimmer 2s infinite}
+@keyframes shimmer{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+
+.pet-card{background:var(--card-solid);border-radius:var(--radius);padding:24px;margin-bottom:20px;box-shadow:var(--shadow-soft);animation:cardPop .5s cubic-bezier(.34,1.56,.64,1) backwards;transition:all .4s cubic-bezier(.34,1.56,.64,1);position:relative;color:var(--text-main)}
+.pet-card:hover{transform:translateY(-6px) scale(1.01);box-shadow:var(--shadow-hover)}
+@keyframes cardPop{0%{opacity:0;transform:scale(.9) translateY(20px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+.pet-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:12px;flex-wrap:wrap}
+.pet-card h3{font-size:1.4rem;color:var(--text-main);display:flex;align-items:center;gap:10px}
+.pet-emoji-big{font-size:2rem;display:inline-block;animation:petIdle 3s ease-in-out infinite}
+@keyframes petIdle{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(-4deg)}}
+.streak-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:10px;font-size:13px;font-weight:700;background:var(--section-bg);color:var(--text-muted);transition:all .3s}
+.streak-badge.active{background:var(--gradient-fire);color:#fff;box-shadow:0 4px 15px rgba(241,39,17,.4);animation:firePulse 2s ease-in-out infinite}
+@keyframes firePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+.btn-add-task{background:var(--gradient-action);color:#0d3b2e;padding:10px 18px;font-size:13px;border-radius:10px;box-shadow:0 4px 15px rgba(67,233,123,.35)}
+.btn-delete{background:var(--gradient-danger);color:#fff;padding:10px 14px;font-size:16px;border-radius:10px;box-shadow:0 4px 15px rgba(250,112,154,.35)}
+.btn-delete:hover{transform:translateY(-2px) rotate(8deg) scale(1.1)}
+.tasks-list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.task-item{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:14px;background:var(--task-bg);border-left:5px solid;transition:all .3s cubic-bezier(.34,1.56,.64,1);animation:taskSlideIn .4s cubic-bezier(.34,1.56,.64,1) backwards;color:var(--text-main)}
+@keyframes taskSlideIn{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:translateX(0)}}
+.task-item:hover{transform:translateX(6px);background:var(--task-hover)}
+.task-item.food{border-left-color:#ff9a56}
+.task-item.walk{border-left-color:#4facfe}
+.task-item.med{border-left-color:#a18cd1}
+.task-item.groom{border-left-color:#f6d365}
+.task-icon{font-size:1.6rem;flex-shrink:0}
+.task-info{flex:1;min-width:0}
+.task-name{font-weight:600;font-size:15px;color:var(--text-main);margin-bottom:2px}
+.task-time{font-size:13px;color:var(--text-muted);display:flex;align-items:center;gap:6px}
+.task-time::before{content:'⏰';font-size:12px}
+.task-actions{display:flex;gap:6px;flex-shrink:0}
+.btn-done{background:var(--gradient-action);color:#0d3b2e;padding:8px 14px;font-size:13px;border-radius:10px;box-shadow:0 3px 10px rgba(67,233,123,.3)}
+.btn-done:hover{transform:scale(1.08)}
+.btn-remove-task{background:#fee2e2;color:#dc2626;padding:8px 12px;font-size:14px;border-radius:10px}
+[data-theme="dark"] .btn-remove-task{background:#7f1d1d;color:#fecaca}
+.task-done-badge{font-size:12px;color:#059669;background:#d1fae5;padding:4px 10px;border-radius:8px;font-weight:600;white-space:nowrap}
+[data-theme="dark"] .task-done-badge{background:#064e3b;color:#6ee7b7}
+.no-tasks{text-align:center;padding:30px 20px;color:var(--text-soft);font-size:14px;background:var(--section-bg);border-radius:14px;border:2px dashed var(--input-border);margin-top:12px}
+.empty{text-align:center;padding:60px 20px;color:#fff;font-size:1.1rem;background:rgba(255,255,255,.15);border-radius:var(--radius);backdrop-filter:blur(10px);border:2px dashed rgba(255,255,255,.4);animation:pulse 2.5s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.02);opacity:1}}
+.fade-in-up{animation:fadeInUp .6s cubic-bezier(.34,1.56,.64,1) backwards}
+@keyframes fadeInUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);backdrop-filter:blur(8px);z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .3s}
+.modal-overlay.active{opacity:1;pointer-events:auto}
+.modal{background:var(--card-solid);border-radius:var(--radius);padding:28px;max-width:500px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:0 25px 80px rgba(0,0,0,.3);transform:scale(.8) translateY(30px);transition:transform .4s cubic-bezier(.34,1.56,.64,1);color:var(--text-main)}
+.modal-overlay.active .modal{transform:scale(1) translateY(0)}
+.modal h3{font-size:1.4rem;margin-bottom:20px;color:var(--text-main);display:flex;align-items:center;gap:10px}
+.modal-form{display:flex;flex-direction:column;gap:16px}
+.modal-form label{font-size:13px;font-weight:600;color:var(--text-muted);margin-bottom:6px;display:block}
+.modal-form input,.modal-form select{width:100%;min-width:0}
+.task-type-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:4px}
+.type-option{display:flex;align-items:center;gap:8px;padding:12px 14px;border:2px solid var(--input-border);border-radius:12px;cursor:pointer;font-size:14px;font-weight:500;transition:all .3s;background:var(--input-bg);text-align:left;color:var(--text-main)}
+.type-option.selected{border-color:#667eea;background:rgba(102,126,234,.15);color:#667eea}
+.modal-actions{display:flex;gap:10px;margin-top:10px}
+.btn-cancel{flex:1;background:var(--section-bg);color:var(--text-muted)}
+.btn-cancel:hover{background:var(--input-border);transform:translateY(-2px)}
+.btn-save{flex:2;background:var(--gradient-action);color:#0d3b2e;box-shadow:0 6px 20px rgba(67,233,123,.4)}
+.btn-save:hover{transform:translateY(-3px);box-shadow:0 12px 30px rgba(67,233,123,.6)}
+
+.profile-header{display:flex;align-items:center;gap:20px;margin-bottom:24px;padding-bottom:20px;border-bottom:2px solid var(--section-bg)}
+.profile-avatar{width:80px;height:80px;border-radius:50%;background:var(--gradient-bg);display:flex;align-items:center;justify-content:center;font-size:2.5rem;flex-shrink:0;box-shadow:0 8px 25px rgba(102,126,234,.4);cursor:pointer;transition:all .3s;position:relative;overflow:hidden}
+.profile-avatar:hover{transform:scale(1.08) rotate(5deg)}
+.profile-avatar.legendary{box-shadow:0 0 30px rgba(255,210,0,.8),0 0 60px rgba(247,151,30,.5);animation:legendaryGlow 2s ease-in-out infinite}
+@keyframes legendaryGlow{0%,100%{box-shadow:0 0 30px rgba(255,210,0,.8)}50%{box-shadow:0 0 50px rgba(255,210,0,1)}}
+.profile-info h3{font-size:1.5rem;color:var(--text-main);margin-bottom:4px}
+.profile-info p{color:var(--text-muted);font-size:14px}
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px}
+.stat-card{padding:16px;border-radius:14px;text-align:center;transition:transform .3s}
+.stat-card:hover{transform:translateY(-3px)}
+.stat-card.streak-stat{background:var(--gradient-fire);color:#fff}
+.stat-card.tasks-stat{background:var(--gradient-action);color:#0d3b2e}
+.stat-card.pets-stat{background:var(--gradient-walk);color:#0369a1}
+.stat-value{font-size:2rem;font-weight:800;line-height:1;margin-bottom:4px}
+.stat-label{font-size:12px;font-weight:600;opacity:.85;text-transform:uppercase}
+.profile-section-title{font-size:13px;font-weight:700;color:var(--text-soft);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;margin-top:8px}
+.profile-form{display:flex;flex-direction:column;gap:14px;margin-bottom:20px}
+.profile-form input{width:100%}
+
+.avatar-sections{margin-bottom:16px}
+.avatar-subsection{margin-bottom:16px}
+.avatar-subsection-title{font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.avatar-subsection-title .count{background:var(--section-bg);padding:2px 8px;border-radius:6px;font-size:11px;color:var(--text-soft)}
+.emoji-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.emoji-option{aspect-ratio:1;border-radius:12px;border:2px solid var(--input-border);background:var(--input-bg);font-size:1.4rem;cursor:pointer;transition:all .3s cubic-bezier(.34,1.56,.64,1);display:flex;align-items:center;justify-content:center;padding:0;color:var(--text-main);position:relative}
+.emoji-option:hover:not(.locked){transform:scale(1.15);border-color:var(--text-soft)}
+.emoji-option.selected{border-color:#667eea;background:rgba(102,126,234,.15);box-shadow:0 4px 15px rgba(102,126,234,.3);transform:scale(1.05)}
+.emoji-option.rare{background:linear-gradient(135deg,rgba(79,172,254,.15),rgba(0,242,254,.15));border-color:#4facfe}
+.emoji-option.epic{background:linear-gradient(135deg,rgba(161,140,209,.2),rgba(251,194,235,.2));border-color:#a18cd1}
+.emoji-option.legendary{background:var(--gradient-legend);background-size:200% 200%;border-color:#f7971e;animation:legendaryShift 3s ease infinite;color:#4a2600}
+@keyframes legendaryShift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.emoji-option.locked{cursor:not-allowed;opacity:.5}
+.emoji-option.locked::after{content:'🔒';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.4);border-radius:10px;font-size:1rem}
+.emoji-price-tag{position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);background:var(--gradient-action);color:#0d3b2e;font-size:9px;font-weight:800;padding:1px 5px;border-radius:6px;white-space:nowrap;box-shadow:0 2px 6px rgba(67,233,123,.4)}
+
+.next-reward-card{background:linear-gradient(135deg,rgba(247,151,30,.15),rgba(255,210,0,.15));border:2px solid rgba(247,151,30,.4);border-radius:14px;padding:16px;margin-bottom:20px}
+.next-reward-header{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.next-reward-emoji{font-size:2rem;width:48px;height:48px;display:flex;align-items:center;justify-content:center;background:var(--gradient-legend);border-radius:12px}
+.next-reward-info{flex:1;min-width:0}
+.next-reward-title{font-size:14px;font-weight:700;color:var(--text-main);margin-bottom:2px}
+.next-reward-desc{font-size:12px;color:var(--text-muted)}
+.next-reward-progress{height:8px;background:rgba(0,0,0,.1);border-radius:4px;overflow:hidden}
+.next-reward-progress-fill{height:100%;background:var(--gradient-fire);border-radius:4px;transition:width .8s}
+.rewards-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px}
+.reward-card{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:var(--section-bg);border:2px solid transparent;transition:all .3s}
+.reward-card.unlocked{background:linear-gradient(135deg,rgba(255,210,0,.15),rgba(247,151,30,.15));border-color:rgba(247,151,30,.4)}
+.reward-card.locked{opacity:.5}
+.reward-emoji{font-size:1.8rem;width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:var(--input-bg);border-radius:10px;flex-shrink:0}
+.reward-card.unlocked .reward-emoji{background:var(--gradient-legend);background-size:200% 200%;animation:legendaryShift 3s ease infinite}
+.reward-info{flex:1;min-width:0}
+.reward-name{font-size:13px;font-weight:700;color:var(--text-main);margin-bottom:2px}
+.reward-req{font-size:11px;color:var(--text-muted)}
+.reward-card.unlocked .reward-req{color:#d97706;font-weight:600}
+
+.setting-row{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--section-bg);border-radius:12px;margin-bottom:10px}
+.setting-label{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:var(--text-main)}
+.toggle{position:relative;width:50px;height:28px;background:var(--input-border);border-radius:14px;cursor:pointer;transition:background .3s;flex-shrink:0}
+.toggle.active{background:var(--gradient-action)}
+.toggle::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;background:#fff;border-radius:50%;transition:transform .3s cubic-bezier(.34,1.56,.64,1);box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.toggle.active::after{transform:translateX(22px)}
+.melody-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
+.melody-option{padding:12px;border:2px solid var(--input-border);border-radius:12px;background:var(--input-bg);color:var(--text-main);cursor:pointer;font-size:13px;font-weight:600;text-align:left;display:flex;align-items:center;gap:8px;transition:all .3s}
+.melody-option.selected{border-color:#667eea;background:rgba(102,126,234,.15);color:#667eea}
+
+.achievements-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.achievement{text-align:center;padding:12px 8px;border-radius:12px;background:var(--section-bg);transition:all .3s;filter:grayscale(1);opacity:.4}
+.achievement.unlocked{filter:grayscale(0);opacity:1;background:linear-gradient(135deg,rgba(254,249,231,.8),rgba(255,245,236,.8));box-shadow:0 4px 15px rgba(255,154,86,.25)}
+[data-theme="dark"] .achievement.unlocked{background:linear-gradient(135deg,rgba(120,53,15,.4),rgba(124,45,18,.4))}
+.achievement-icon{font-size:1.8rem;margin-bottom:4px}
+.achievement-name{font-size:10px;font-weight:600;color:var(--text-muted);line-height:1.2}
+
+.calendar-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px}
+.calendar-title{font-size:15px;font-weight:700;color:var(--text-main)}
+.calendar-nav{background:var(--section-bg);color:var(--text-main);padding:6px 12px;border-radius:8px;font-size:14px}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.calendar-dow{text-align:center;font-size:10px;font-weight:700;color:var(--text-soft);padding:4px 0;text-transform:uppercase}
+.calendar-day{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:8px;font-size:12px;font-weight:600;color:var(--text-main);background:var(--section-bg);transition:all .3s}
+.calendar-day.other-month{opacity:.3}
+.calendar-day.today{border:2px solid #667eea;box-shadow:0 0 10px rgba(102,126,234,.4)}
+.calendar-day.completed-1{background:linear-gradient(135deg,#a7f3d0,#6ee7b7);color:#064e3b}
+.calendar-day.completed-2{background:linear-gradient(135deg,#6ee7b7,#34d399);color:#064e3b}
+.calendar-day.completed-3{background:linear-gradient(135deg,#34d399,#10b981);color:#fff}
+.calendar-day.completed-many{background:linear-gradient(135deg,#10b981,#059669);color:#fff;box-shadow:0 0 10px rgba(16,185,129,.5)}
+
+.chart-container{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;height:160px;padding:16px 8px 0;margin-bottom:8px}
+.chart-bar-wrapper{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;gap:6px}
+.chart-bar-value{font-size:12px;font-weight:700;color:var(--text-main);min-height:16px}
+.chart-bar-container{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center}
+.chart-bar{width:70%;min-height:4px;border-radius:6px 6px 0 0;background:var(--gradient-action);transition:height .8s cubic-bezier(.34,1.56,.64,1)}
+.chart-bar.zero{background:var(--section-bg)}
+.chart-bar.today-bar{background:linear-gradient(135deg,#667eea 0%,#764ba2 100%)}
+.chart-bar-label{font-size:10px;font-weight:600;color:var(--text-muted);text-transform:uppercase}
+
+#confetti-container{position:fixed;inset:0;pointer-events:none;z-index:9999}
+.confetti{position:absolute;width:10px;height:10px;border-radius:50%;animation:confetti-fall 1.2s ease-out forwards}
+@keyframes confetti-fall{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--x),var(--y)) rotate(720deg);opacity:0}}
+.banner{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(0);padding:30px 50px;border-radius:20px;z-index:10001;text-align:center;transition:transform .5s cubic-bezier(.34,1.56,.64,1);pointer-events:none;color:#fff;max-width:90vw}
+.banner.show{transform:translate(-50%,-50%) scale(1)}
+.banner-title{font-size:2rem;font-weight:800;margin-bottom:8px}
+.banner-subtitle{font-size:1rem;opacity:.9}
+.banner-emoji{font-size:4rem;margin-bottom:12px;display:block}
+.level-up-banner{background:var(--gradient-xp);box-shadow:0 25px 80px rgba(142,45,226,.6)}
+.reward-banner{background:var(--gradient-legend);background-size:200% 200%;animation:legendaryShift 2s ease infinite;box-shadow:0 25px 80px rgba(247,151,30,.7);color:#4a2600}
+
+.pro-badge{display:inline-flex;align-items:center;gap:4px;background:rgba(74,38,0,.25);color:#fff;font-size:10px;font-weight:800;padding:3px 8px;border-radius:6px;letter-spacing:.5px;border:1px solid rgba(255,255,255,.35)}
+.btn-premium{background:var(--gradient-legend);background-size:200% 200%;animation:legendaryShift 3s ease infinite;color:#4a2600;padding:12px 18px;font-size:13px;border-radius:12px;box-shadow:0 4px 15px rgba(247,151,30,.45);display:flex;align-items:center;gap:6px;font-weight:700}
+.btn-premium:hover{transform:translateY(-2px) scale(1.04);box-shadow:0 8px 25px rgba(247,151,30,.65)}
+.plans-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:16px 0}
+.plan-card{border:2px solid var(--input-border);border-radius:14px;padding:14px 10px;cursor:pointer;text-align:center;background:var(--input-bg);transition:all .3s cubic-bezier(.34,1.56,.64,1);position:relative}
+.plan-card:hover{transform:translateY(-4px);border-color:var(--text-soft)}
+.plan-card.selected{border-color:#f7971e;background:linear-gradient(135deg,rgba(247,151,30,.12),rgba(255,210,0,.12));box-shadow:0 8px 25px rgba(247,151,30,.3)}
+.plan-card .plan-name{font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:4px}
+.plan-card .plan-price{font-size:1.3rem;font-weight:800;color:var(--text-main);line-height:1.1}
+.plan-card .plan-price small{font-size:10px;font-weight:600;color:var(--text-muted)}
+.plan-card .plan-note{font-size:10px;color:var(--text-muted);margin-top:4px}
+.plan-card .plan-best{position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:var(--gradient-fire);color:#fff;font-size:9px;font-weight:800;padding:2px 8px;border-radius:8px;white-space:nowrap;box-shadow:0 4px 12px rgba(241,39,17,.5)}
+.pay-summary{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:var(--section-bg);border-radius:12px;font-weight:700;color:var(--text-main);margin-bottom:8px}
+.pay-secure{font-size:11px;color:var(--text-soft);text-align:center;margin-top:8px}
+.processing-overlay{position:absolute;inset:0;background:var(--card-solid);border-radius:var(--radius);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:5;opacity:0;pointer-events:none;transition:opacity .3s;padding:24px}
+.processing-overlay.active{opacity:1;pointer-events:auto}
+.spinner{width:56px;height:56px;border:5px solid var(--section-bg);border-top-color:#f7971e;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.processing-text{font-weight:700;color:var(--text-main);font-size:15px;text-align:center}
+.processing-sub{font-size:12px;color:var(--text-muted);text-align:center}
+.success-check{width:72px;height:72px;border-radius:50%;background:var(--gradient-action);display:flex;align-items:center;justify-content:center;font-size:2.2rem;color:#0d3b2e;box-shadow:0 8px 30px rgba(67,233,123,.5);animation:unlockPop .6s cubic-bezier(.34,1.56,.64,1)}
+@keyframes unlockPop{0%{transform:scale(0);opacity:0}50%{transform:scale(1.3)}100%{transform:scale(1);opacity:1}}
+.profile-status{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:12px;margin-bottom:16px;font-size:13px;font-weight:600}
+.profile-status.free{background:var(--section-bg);color:var(--text-muted)}
+.profile-status.pro{background:linear-gradient(135deg,rgba(247,151,30,.15),rgba(255,210,0,.15));border:2px solid rgba(247,151,30,.4);color:#b45309}
+[data-theme="dark"] .profile-status.pro{color:#fbbf24}
+.payments-list{display:flex;flex-direction:column;gap:8px;margin-bottom:16px;max-height:200px;overflow-y:auto}
+.payment-row{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--section-bg);border-radius:10px;font-size:12px}
+.payment-row .pr-left{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--text-main)}
+.payment-row .pr-right{color:var(--text-muted);text-align:right}
+
+.pass-header{background:var(--gradient-xp);border-radius:14px;padding:16px;color:#fff;margin-bottom:16px;position:relative;overflow:hidden}
+.pass-header::after{content:'';position:absolute;top:-50px;right:-50px;width:150px;height:150px;background:rgba(255,255,255,.15);border-radius:50%}
+.pass-title{font-size:1.2rem;font-weight:800;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.pass-subtitle{font-size:12px;opacity:.9}
+.pass-progress-bar{height:8px;background:rgba(0,0,0,.25);border-radius:4px;margin-top:12px;overflow:hidden}
+.pass-progress-fill{height:100%;background:linear-gradient(90deg,#ffe259,#ffa751);border-radius:4px;transition:width .6s}
+.pass-levels{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:16px}
+.pass-level{border:2px solid var(--input-border);border-radius:12px;padding:8px 4px;text-align:center;background:var(--input-bg);position:relative;transition:all .3s;cursor:pointer}
+.pass-level.reached{border-color:#43e97b;background:rgba(67,233,123,.1)}
+.pass-level.current{border-color:#f7971e;background:rgba(247,151,30,.15);box-shadow:0 0 15px rgba(247,151,30,.4);animation:currentPulse 1.5s ease-in-out infinite}
+@keyframes currentPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+.pass-level-num{font-size:10px;font-weight:700;color:var(--text-muted);margin-bottom:4px}
+.pass-level-emoji{font-size:1.5rem;margin-bottom:2px}
+.pass-level-reward{font-size:9px;font-weight:600;color:var(--text-muted);line-height:1.1}
+.pass-level.reached .pass-level-reward{color:#059669}
+.pass-level-locked{position:absolute;inset:0;background:rgba(0,0,0,.5);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1rem;color:#fff}
+.pass-buy-btn{width:100%;background:var(--gradient-legend);background-size:200% 200%;animation:legendaryShift 3s ease infinite;color:#4a2600;padding:14px;border-radius:12px;font-weight:800;font-size:14px;margin-bottom:8px;box-shadow:0 6px 20px rgba(247,151,30,.5)}
+
+.shop-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px}
+.shop-item{display:flex;align-items:center;gap:10px;padding:12px;background:var(--section-bg);border-radius:12px;border:2px solid transparent;transition:all .3s}
+.shop-item.owned{border-color:#43e97b;background:rgba(67,233,123,.1)}
+.shop-item.applied{border-color:#f7971e;background:rgba(247,151,30,.15);box-shadow:0 0 15px rgba(247,151,30,.3)}
+.shop-item-icon{font-size:1.8rem;width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:var(--input-bg);border-radius:10px;flex-shrink:0}
+.shop-item-info{flex:1;min-width:0}
+.shop-item-name{font-size:12px;font-weight:700;color:var(--text-main);margin-bottom:2px}
+.shop-item-desc{font-size:10px;color:var(--text-muted);line-height:1.2}
+.shop-item-price{font-size:11px;font-weight:800;color:#059669;margin-top:2px}
+.shop-item-btn{padding:6px 10px;border-radius:8px;font-size:10px;font-weight:700;background:var(--gradient-action);color:#0d3b2e;cursor:pointer;border:none}
+.shop-item-btn.apply{background:var(--gradient-legend);color:#4a2600}
+.shop-item-btn:disabled{opacity:.5;cursor:not-allowed}
+
+@media (max-width:600px){
+  h1{font-size:1.5rem}
+  header{flex-direction:column;align-items:stretch}
+  form{flex-direction:column}
+  .pet-header{flex-direction:column;align-items:stretch}
+  .task-type-grid{grid-template-columns:1fr}
+  .stats-grid{grid-template-columns:1fr}
+  .emoji-grid{grid-template-columns:repeat(4,1fr)}
+  .achievements-grid{grid-template-columns:repeat(2,1fr)}
+  .header-right{justify-content:flex-end}
+  .melody-grid{grid-template-columns:1fr}
+  .calendar-day{font-size:10px}
+  .rewards-grid{grid-template-columns:1fr}
+  .plans-grid{grid-template-columns:1fr}
+  .pet-type-picker{grid-template-columns:repeat(3,1fr)}
+  .pass-levels{grid-template-columns:repeat(4,1fr)}
+  .shop-grid{grid-template-columns:1fr}
+}
+</style>
 </head>
 <body data-theme="light">
-  <div class="bg-animated"></div>
+<div class="bg-animated"></div>
 
-  <header>
-    <h1>
-      <span class="paw">🐾</span>
-      Pet<span class="gradient-text">Reminder</span>
-    </h1>
-    <div class="header-right">
-      <button id="theme-toggle" class="btn-theme" title="Сменить тему">🌙</button>
-      <button id="enable-notifications" class="btn-bell">
-        <span class="bell-icon">🔔</span>
-        Уведомления
-      </button>
-      <button id="open-profile" class="btn-profile" title="Профиль">
-        <span id="header-avatar">👤</span>
-      </button>
-    </div>
-  </header>
-
-  <div class="xp-bar-container">
-    <div class="xp-info">
-      <span class="xp-level-badge">⚡ Уровень <span id="xp-level">1</span></span>
-      <span><span id="xp-current">0</span> / <span id="xp-needed">50</span> XP</span>
-    </div>
-    <div class="xp-track">
-      <div class="xp-fill" id="xp-fill" style="width: 0%"></div>
-    </div>
+<header>
+  <h1><span class="paw">🐾</span>Pet<span class="gradient-text">Reminder</span></h1>
+  <div class="header-right">
+    <button id="theme-toggle" class="btn-theme" title="Сменить тему">🌙</button>
+    <button id="enable-notifications" class="btn-bell"><span class="bell-icon">🔔</span>Уведомления</button>
+    <button id="open-premium" class="btn-premium" title="Premium">👑 Premium <span id="pro-badge" class="pro-badge" style="display:none">PRO</span></button>
+    <button id="open-profile" class="btn-profile" title="Профиль"><span id="header-avatar">👤</span></button>
   </div>
+</header>
 
-  <main>
-    <section class="add-pet card fade-in-up">
-      <h2>✨ Добавить питомца</h2>
-      <form id="pet-form">
-        <input type="text" id="pet-name" placeholder="Имя питомца" required>
-        <select id="pet-type">
-          <option value="dog">🐕 Собака</option>
-          <option value="cat">🐈 Кошка</option>
-          <option value="other">🐾 Другое</option>
+<div class="xp-bar-container">
+  <div class="xp-info">
+    <span class="xp-level-badge">⚡ Уровень <span id="xp-level">1</span></span>
+    <span><span id="xp-current">0</span> / <span id="xp-needed">50</span> XP</span>
+  </div>
+  <div class="xp-track"><div class="xp-fill" id="xp-fill" style="width:0%"></div></div>
+</div>
+
+<main>
+  <section class="add-pet card fade-in-up">
+    <h2>✨ Добавить питомца</h2>
+    <form id="pet-form">
+      <input type="text" id="pet-name" placeholder="Имя питомца" required>
+      <div style="flex:1;min-width:100%">
+        <div class="pet-type-picker" id="pet-type-picker"></div>
+      </div>
+      <button type="submit" class="btn-primary"><span>+</span> Добавить</button>
+    </form>
+    <div id="pet-limit-note" style="margin-top:12px;font-size:12px;color:var(--text-muted);text-align:center"></div>
+  </section>
+
+  <section class="pets-list fade-in-up">
+    <h2>🐾 Мои питомцы</h2>
+    <div id="pets-container"></div>
+  </section>
+</main>
+
+<div class="modal-overlay" id="task-modal">
+  <div class="modal">
+    <h3>➕ Новая задача для <span id="modal-pet-name" style="color:#667eea"></span></h3>
+    <form class="modal-form" id="task-form">
+      <div><label>Тип задачи</label>
+        <div class="task-type-grid" id="task-type-grid">
+          <button type="button" class="type-option selected" data-type="food"><span>🍖</span>Кормление</button>
+          <button type="button" class="type-option" data-type="walk"><span>🚶</span>Выгул</button>
+          <button type="button" class="type-option" data-type="med"><span>💊</span>Лекарство</button>
+          <button type="button" class="type-option" data-type="groom"><span>🛁</span>Гигиена</button>
+        </div>
+      </div>
+      <div><label for="task-title">Название задачи</label><input type="text" id="task-title" placeholder="Например: Утреннее кормление" required></div>
+      <div><label for="task-time">Время</label><input type="time" id="task-time" value="08:00" required></div>
+      <div><label for="task-repeat">Повтор</label>
+        <select id="task-repeat">
+          <option value="daily">Каждый день</option>
+          <option value="weekdays">По будням</option>
+          <option value="weekends">По выходным</option>
+          <option value="once">Один раз</option>
         </select>
-        <button type="submit" class="btn-primary">
-          <span>+</span> Добавить
-        </button>
-      </form>
-    </section>
-
-    <section class="pets-list fade-in-up">
-      <h2>🐾 Мои питомцы</h2>
-      <div id="pets-container"></div>
-    </section>
-  </main>
-
-  <!-- Модалка задачи -->
-  <div class="modal-overlay" id="task-modal">
-    <div class="modal">
-      <h3>➕ Новая задача для <span id="modal-pet-name" style="color:#667eea"></span></h3>
-      <form class="modal-form" id="task-form">
-        <div>
-          <label>Тип задачи</label>
-          <div class="task-type-grid" id="task-type-grid">
-            <button type="button" class="type-option selected" data-type="food">
-              <span class="type-icon">🍖</span> Кормление
-            </button>
-            <button type="button" class="type-option" data-type="walk">
-              <span class="type-icon">🚶</span> Выгул
-            </button>
-            <button type="button" class="type-option" data-type="med">
-              <span class="type-icon">💊</span> Лекарство
-            </button>
-            <button type="button" class="type-option" data-type="groom">
-              <span class="type-icon">🛁</span> Гигиена
-            </button>
-          </div>
-        </div>
-        <div>
-          <label for="task-title">Название задачи</label>
-          <input type="text" id="task-title" placeholder="Например: Утреннее кормление" required>
-        </div>
-        <div>
-          <label for="task-time">Время выполнения</label>
-          <input type="time" id="task-time" value="08:00" required>
-        </div>
-        <div>
-          <label for="task-repeat">Повтор</label>
-          <select id="task-repeat">
-            <option value="daily">Каждый день</option>
-            <option value="weekdays">По будням</option>
-            <option value="weekends">По выходным</option>
-            <option value="once">Один раз</option>
-          </select>
-        </div>
-        <div class="modal-actions">
-          <button type="button" class="btn-cancel" id="modal-cancel">Отмена</button>
-          <button type="submit" class="btn-save">💾 Сохранить задачу</button>
-        </div>
-      </form>
-    </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-cancel" id="modal-cancel">Отмена</button>
+        <button type="submit" class="btn-save">💾 Сохранить</button>
+      </div>
+    </form>
   </div>
+</div>
 
-  <!-- Модалка профиля -->
-  <div class="modal-overlay" id="profile-modal">
-    <div class="modal">
-      <div class="profile-header">
-        <div class="profile-avatar" id="profile-avatar-display">👤</div>
-        <div class="profile-info">
-          <h3 id="profile-name-display">Пользователь</h3>
-          <p id="profile-level-display">Уровень 1 · 0 XP</p>
-        </div>
-      </div>
-
-      <div class="profile-section-title">📊 Статистика</div>
-      <div class="stats-grid">
-        <div class="stat-card streak-stat">
-          <div class="stat-value" id="stat-streak">0</div>
-          <div class="stat-label">🔥 Серия дней</div>
-        </div>
-        <div class="stat-card tasks-stat">
-          <div class="stat-value" id="stat-tasks">0</div>
-          <div class="stat-label">✅ Задач</div>
-        </div>
-        <div class="stat-card pets-stat">
-          <div class="stat-value" id="stat-pets">0</div>
-          <div class="stat-label">🐾 Питомцев</div>
-        </div>
-      </div>
-
-      <!-- Следующая награда -->
-      <div id="next-reward-container"></div>
-
-      <div class="profile-section-title">🏆 Награды за серию</div>
-      <div class="rewards-grid" id="rewards-grid"></div>
-
-      <div class="profile-section-title">📊 Активность за 7 дней</div>
-      <div class="chart-container" id="activity-chart"></div>
-
-      <div class="profile-section-title">📅 Календарь истории</div>
-      <div class="calendar-header">
-        <button class="calendar-nav" id="cal-prev">‹</button>
-        <span class="calendar-title" id="cal-title"></span>
-        <button class="calendar-nav" id="cal-next">›</button>
-      </div>
-      <div class="calendar-grid" id="calendar-grid"></div>
-
-      <div class="profile-section-title" style="margin-top:20px;">🏅 Достижения</div>
-      <div class="achievements-grid" id="achievements-grid"></div>
-
-      <div class="profile-section-title">✏️ Настройки профиля</div>
-      <div class="profile-form">
-        <div>
-          <label>Имя</label>
-          <input type="text" id="profile-name-input" placeholder="Ваше имя" maxlength="30">
-        </div>
-      </div>
-
-      <div class="profile-section-title">🎨 Выбор аватара</div>
-      <div class="avatar-sections">
-        <div class="avatar-subsection">
-          <div class="avatar-subsection-title">
-            👥 Базовые <span class="count" id="basic-count"></span>
-          </div>
-          <div class="emoji-grid" id="emoji-grid-basic"></div>
-        </div>
-        <div class="avatar-subsection">
-          <div class="avatar-subsection-title">
-            🏆 Коллекционные <span class="count" id="collection-count"></span>
-          </div>
-          <div class="emoji-grid" id="emoji-grid-collection"></div>
-        </div>
-      </div>
-
-      <div class="profile-section-title">🔊 Настройки уведомлений</div>
-      <div class="setting-row">
-        <div class="setting-label">
-          <span class="setting-icon">🔔</span>
-          <span>Push-уведомления</span>
-        </div>
-        <div class="toggle" id="toggle-push"></div>
-      </div>
-      <div class="setting-row">
-        <div class="setting-label">
-          <span class="setting-icon">🔊</span>
-          <span>Звук уведомлений</span>
-        </div>
-        <div class="toggle" id="toggle-sound"></div>
-      </div>
-      <div class="setting-row">
-        <div class="setting-label">
-          <span class="setting-icon">🎉</span>
-          <span>Звук выполнения задачи</span>
-        </div>
-        <div class="toggle" id="toggle-complete-sound"></div>
-      </div>
-
-      <div class="profile-section-title">🎵 Мелодия уведомления</div>
-      <div class="melody-grid" id="melody-grid"></div>
-
-      <div class="profile-section-title">🌙 Внешний вид</div>
-      <div class="setting-row">
-        <div class="setting-label">
-          <span class="setting-icon">🌙</span>
-          <span>Тёмная тема</span>
-        </div>
-        <div class="toggle" id="toggle-theme"></div>
-      </div>
-
-      <div style="margin-top:16px; display:flex; gap:10px;">
-        <button type="button" class="btn-cancel" id="profile-cancel" style="flex:1">Закрыть</button>
-        <button type="button" class="btn-save" id="profile-save" style="flex:2">💾 Сохранить</button>
+<div class="modal-overlay" id="profile-modal">
+  <div class="modal">
+    <div class="profile-header">
+      <div class="profile-avatar" id="profile-avatar-display">👤</div>
+      <div class="profile-info">
+        <h3 id="profile-name-display">Пользователь</h3>
+        <p id="profile-level-display">Уровень 1 · 0 XP</p>
       </div>
     </div>
+
+    <div id="profile-status-container"></div>
+
+    <div class="profile-section-title">📊 Статистика</div>
+    <div class="stats-grid">
+      <div class="stat-card streak-stat"><div class="stat-value" id="stat-streak">0</div><div class="stat-label">🔥 Серия</div></div>
+      <div class="stat-card tasks-stat"><div class="stat-value" id="stat-tasks">0</div><div class="stat-label">✅ Задач</div></div>
+      <div class="stat-card pets-stat"><div class="stat-value" id="stat-pets">0</div><div class="stat-label">🐾 Питомцев</div></div>
+    </div>
+
+    <div id="next-reward-container"></div>
+
+    <div class="profile-section-title">🎫 ПАСС СЕЗОНА</div>
+    <div id="pass-container"></div>
+
+    <div class="profile-section-title">🏆 Награды за серию</div>
+    <div class="rewards-grid" id="rewards-grid"></div>
+
+    <div class="profile-section-title">📊 Активность 7 дней</div>
+    <div class="chart-container" id="activity-chart"></div>
+
+    <div class="profile-section-title">📅 Календарь</div>
+    <div class="calendar-header">
+      <button class="calendar-nav" id="cal-prev">‹</button>
+      <span class="calendar-title" id="cal-title"></span>
+      <button class="calendar-nav" id="cal-next">›</button>
+    </div>
+    <div class="calendar-grid" id="calendar-grid"></div>
+
+    <div class="profile-section-title" style="margin-top:20px;">🏅 Достижения</div>
+    <div class="achievements-grid" id="achievements-grid"></div>
+
+    <div class="profile-section-title">✏️ Имя</div>
+    <div class="profile-form"><input type="text" id="profile-name-input" placeholder="Ваше имя" maxlength="30"></div>
+
+    <div class="profile-section-title">🎨 Аватары</div>
+    <div class="avatar-sections">
+      <div class="avatar-subsection">
+        <div class="avatar-subsection-title">👥 Базовые <span class="count" id="basic-count"></span></div>
+        <div class="emoji-grid" id="emoji-grid-basic"></div>
+      </div>
+      <div class="avatar-subsection">
+        <div class="avatar-subsection-title">🏆 Коллекционные <span class="count" id="collection-count"></span></div>
+        <div class="emoji-grid" id="emoji-grid-collection"></div>
+      </div>
+    </div>
+
+    <div class="profile-section-title">🛍️ Магазин предметов</div>
+    <div class="shop-grid" id="shop-grid"></div>
+
+    <div class="profile-section-title">🔊 Уведомления</div>
+    <div class="setting-row"><div class="setting-label"><span>🔔</span>Push</div><div class="toggle" id="toggle-push"></div></div>
+    <div class="setting-row"><div class="setting-label"><span>🔊</span>Звук</div><div class="toggle" id="toggle-sound"></div></div>
+    <div class="setting-row"><div class="setting-label"><span>🎉</span>Звук выполнения</div><div class="toggle" id="toggle-complete-sound"></div></div>
+
+    <div class="profile-section-title">🎵 Мелодия</div>
+    <div class="melody-grid" id="melody-grid"></div>
+
+    <div class="profile-section-title">🌙 Тёмная тема</div>
+    <div class="setting-row"><div class="setting-label"><span>🌙</span>Тёмная тема</div><div class="toggle" id="toggle-theme"></div></div>
+
+    <div class="profile-section-title" style="margin-top:20px;">💳 История платежей</div>
+    <div class="payments-list" id="payments-list"></div>
+
+    <div style="margin-top:16px;display:flex;gap:10px;">
+      <button type="button" class="btn-cancel" id="profile-cancel" style="flex:1">Закрыть</button>
+      <button type="button" class="btn-save" id="profile-save" style="flex:2">💾 Сохранить</button>
+    </div>
   </div>
+</div>
 
-  <div id="confetti-container"></div>
+<!-- Premium: ручной перевод -->
+<div class="modal-overlay" id="premium-modal">
+  <div class="modal" style="position:relative;max-width:460px;">
 
-  <div class="banner level-up-banner" id="level-up-banner">
-    <div class="banner-title">🎉 LEVEL UP!</div>
-    <div class="banner-subtitle">Уровень <span id="level-up-number">2</span></div>
-  </div>
+    <div id="pay-step-form">
+      <h3>💳 Перевод на карту</h3>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">
+        Выберите тариф, переведите точную сумму и нажмите кнопку ниже
+      </p>
 
-  <div class="banner reward-banner" id="reward-banner">
-    <span class="banner-emoji" id="reward-banner-emoji">🏆</span>
-    <div class="banner-title">НОВАЯ НАГРАДА!</div>
-    <div class="banner-subtitle" id="reward-banner-name">Коллекционная аватарка</div>
-  </div>
+      <div id="plans-grid-container">
+        <div class="plans-grid" id="plans-grid"></div>
+      </div>
 
-  <script>
-    // ===== Состояние =====
-    let pets = JSON.parse(localStorage.getItem('pets')) || [];
-    let profile = JSON.parse(localStorage.getItem('profile')) || {
-      name: 'Пользователь',
-      avatar: '👤',
-      streak: 0,
-      lastCompletionDate: null,
-      soundEnabled: true,
-      pushEnabled: true,
-      completeSound: true,
-      theme: 'light',
-      melody: 'chime',
-      xp: 0,
-      level: 1,
-      history: {},
-      unlockedAvatars: ['👤'],
-    };
-    if (!profile.history) profile.history = {};
-    if (profile.xp === undefined) profile.xp = 0;
-    if (profile.level === undefined) profile.level = 1;
-    if (!profile.melody) profile.melody = 'chime';
-    if (!profile.theme) profile.theme = 'light';
-    if (!profile.unlockedAvatars) profile.unlockedAvatars = ['👤'];
+      <div class="pay-summary">
+        <span>Сумма к переводу</span>
+        <span id="pay-total">9.90 BYN</span>
+      </div>
 
-    let currentTaskPetId = null;
-    let calendarDate = new Date();
-
-    const savePets = () => localStorage.setItem('pets', JSON.stringify(pets));
-    const saveProfile = () => localStorage.setItem('profile', JSON.stringify(profile));
-    const generateId = () => Date.now().toString(36) + Math.random().toString(36).slice(2);
-
-    const TASK_TYPES = {
-      food: { icon: '🍖', label: 'Кормление' },
-      walk: { icon: '🚶', label: 'Выгул' },
-      med: { icon: '💊', label: 'Лекарство' },
-      groom: { icon: '🛁', label: 'Гигиена' },
-    };
-
-    // Базовые аватары (всегда доступны)
-    const BASIC_AVATARS = ['👤', '👨', '👩', '🧑', '👨‍🦰', '👩‍🦰', '🧔', '👱', '👧', '👦', '🧓', '👴', '👵', '🐶', '🐱', '🐰', '🦊', '🐻'];
-
-    // Коллекционные аватары за серию
-    const COLLECTION_AVATARS = [
-      { emoji: '🐉', req: 3, name: 'Дракончик', rarity: 'rare' },
-      { emoji: '🦄', req: 7, name: 'Единорог', rarity: 'epic' },
-      { emoji: '🐲', req: 14, name: 'Дракон', rarity: 'epic' },
-      { emoji: '🦅', req: 21, name: 'Орёл', rarity: 'epic' },
-      { emoji: '🦁', req: 30, name: 'Лев', rarity: 'legendary' },
-      { emoji: '🐺', req: 45, name: 'Волк', rarity: 'legendary' },
-      { emoji: '🦉', req: 60, name: 'Сова', rarity: 'legendary' },
-      { emoji: '👑', req: 90, name: 'Корона', rarity: 'legendary' },
-      { emoji: '💎', req: 120, name: 'Алмаз', rarity: 'legendary' },
-      { emoji: '🔥', req: 180, name: 'Феникс', rarity: 'legendary' },
-    ];
-
-    const MELODIES = {
-      chime: { name: '🔔 Колокольчик', notes: [880, 1100, 1320] },
-      bell: { name: '🛎️ Звонок', notes: [660, 880, 660, 880] },
-      pop: { name: '🎈 Поп', notes: [440, 880] },
-      success: { name: '🎵 Мажор', notes: [523, 659, 784, 1047] },
-    };
-
-    const ACHIEVEMENTS = [
-      { id: 'first', icon: '🌟', name: 'Первый шаг', condition: () => getCompletedCount() >= 1 },
-      { id: 'ten', icon: '⭐', name: '10 задач', condition: () => getCompletedCount() >= 10 },
-      { id: 'fifty', icon: '💫', name: '50 задач', condition: () => getCompletedCount() >= 50 },
-      { id: 'streak3', icon: '🔥', name: '3 дня', condition: () => profile.streak >= 3 },
-      { id: 'streak7', icon: '🏅', name: '7 дней', condition: () => profile.streak >= 7 },
-      { id: 'streak30', icon: '👑', name: '30 дней', condition: () => profile.streak >= 30 },
-      { id: 'pet2', icon: '🐾', name: '2 питомца', condition: () => pets.length >= 2 },
-      { id: 'pet5', icon: '🏡', name: '5 питомцев', condition: () => pets.length >= 5 },
-      { id: 'level5', icon: '⚡', name: 'Уровень 5', condition: () => profile.level >= 5 },
-      { id: 'level10', icon: '💎', name: 'Уровень 10', condition: () => profile.level >= 10 },
-      { id: 'perfect', icon: '🎯', name: 'Идеальный день', condition: () => hasPerfectDay() },
-      { id: 'week', icon: '📅', name: 'Неделя с питомцем', condition: () => Object.keys(profile.history || {}).length >= 7 },
-    ];
-
-    // ===== Тема =====
-    function applyTheme() {
-      document.body.setAttribute('data-theme', profile.theme);
-      document.getElementById('theme-toggle').textContent = profile.theme === 'dark' ? '☀️' : '🌙';
-      const toggleTheme = document.getElementById('toggle-theme');
-      if (toggleTheme) toggleTheme.classList.toggle('active', profile.theme === 'dark');
-    }
-
-    document.getElementById('theme-toggle').addEventListener('click', () => {
-      profile.theme = profile.theme === 'dark' ? 'light' : 'dark';
-      saveProfile();
-      applyTheme();
-      playCompleteSound();
-    });
-
-    // ===== XP =====
-    function xpNeeded(level) {
-      return 50 + (level - 1) * 25;
-    }
-
-    function addXP(amount) {
-      profile.xp += amount;
-      let leveledUp = false;
-      while (profile.xp >= xpNeeded(profile.level)) {
-        profile.xp -= xpNeeded(profile.level);
-        profile.level += 1;
-        leveledUp = true;
-      }
-      saveProfile();
-      updateXPBar();
-      if (leveledUp) showLevelUp(profile.level);
-    }
-
-    function updateXPBar() {
-      const needed = xpNeeded(profile.level);
-      const percent = Math.min(100, (profile.xp / needed) * 100);
-      document.getElementById('xp-level').textContent = profile.level;
-      document.getElementById('xp-current').textContent = profile.xp;
-      document.getElementById('xp-needed').textContent = needed;
-      document.getElementById('xp-fill').style.width = percent + '%';
-    }
-
-    function showLevelUp(level) {
-      const banner = document.getElementById('level-up-banner');
-      document.getElementById('level-up-number').textContent = level;
-      banner.classList.add('show');
-      createConfetti();
-      playLevelUpSound();
-      setTimeout(() => banner.classList.remove('show'), 2500);
-    }
-
-    // ===== Звук =====
-    let audioCtx = null;
-    function initAudio() {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      return audioCtx;
-    }
-
-    function playNotes(freqs, type = 'sine', volume = 0.15) {
-      const ctx = initAudio();
-      freqs.forEach((freq, i) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = type;
-        osc.frequency.value = freq;
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        const start = ctx.currentTime + i * 0.12;
-        gain.gain.setValueAtTime(0, start);
-        gain.gain.linearRampToValueAtTime(volume, start + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.25);
-        osc.start(start);
-        osc.stop(start + 0.3);
-      });
-    }
-
-    function playNotificationSound() {
-      if (!profile.soundEnabled) return;
-      const melody = MELODIES[profile.melody] || MELODIES.chime;
-      playNotes(melody.notes);
-    }
-
-    function playCompleteSound() {
-      if (!profile.completeSound) return;
-      playNotes([523.25, 659.25, 783.99, 1046.5], 'triangle', 0.2);
-    }
-
-    function playLevelUpSound() {
-      playNotes([523, 587, 659, 784, 880, 1047], 'sine', 0.25);
-    }
-
-    function playStreakSound() {
-      playNotes([523, 587, 659, 784, 880], 'sine', 0.15);
-    }
-
-    function playRewardSound() {
-      playNotes([523, 659, 784, 1047, 1319, 1568], 'triangle', 0.3);
-    }
-
-    // ===== Уведомления =====
-    async function requestNotificationPermission() {
-      if (!('Notification' in window)) {
-        showToast('Браузер не поддерживает уведомления', 'error');
-        return;
-      }
-      const permission = await Notification.requestPermission();
-      if (permission === 'granted') {
-        profile.pushEnabled = true;
-        saveProfile();
-        updateToggles();
-        registerServiceWorker();
-        new Notification('🐾 Уведомления включены!', {
-          body: 'Мы напомним вам о задачах питомцев',
-        });
-        showToast('Уведомления активированы ✨', 'success');
-        playNotificationSound();
-      }
-    }
-
-    async function registerServiceWorker() {
-      if (!('serviceWorker' in navigator)) return;
-      try {
-        const swCode = `
-          self.addEventListener('install', e => self.skipWaiting());
-          self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
-          self.addEventListener('message', e => {
-            if (e.data && e.data.type === 'notify') {
-              self.registration.showNotification(e.data.title, {
-                body: e.data.body,
-                icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y="80" font-size="80">🐾</text></svg>',
-                vibrate: [200, 100, 200],
-              });
-            }
-          });
-        `;
-        const blob = new Blob([swCode], { type: 'application/javascript' });
-        const swUrl = URL.createObjectURL(blob);
-        const registration = await navigator.serviceWorker.register(swUrl);
-        window.swRegistration = registration;
-      } catch (err) {
-        console.log('SW registration failed:', err);
-      }
-    }
-
-    function sendBackgroundNotification(title, body) {
-      if (window.swRegistration && window.swRegistration.active) {
-        window.swRegistration.active.postMessage({ type: 'notify', title, body });
-      } else if (profile.pushEnabled && Notification.permission === 'granted') {
-        new Notification(title, { body });
-      }
-      playNotificationSound();
-    }
-
-    // ===== Конфетти =====
-    function createConfetti() {
-      const container = document.getElementById('confetti-container');
-      const colors = ['#ff9a56', '#ff6b6b', '#4facfe', '#00f2fe', '#43e97b', '#38f9d7', '#fa709a', '#ffe259', '#8e2de2', '#f7971e'];
-
-      for (let i = 0; i < 40; i++) {
-        const confetti = document.createElement('div');
-        confetti.className = 'confetti';
-        confetti.style.left = Math.random() * 100 + '%';
-        confetti.style.top = '50%';
-        confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
-        confetti.style.setProperty('--x', (Math.random() - 0.5) * 700 + 'px');
-        confetti.style.setProperty('--y', (Math.random() - 0.5) * 700 + 'px');
-        confetti.style.animationDelay = Math.random() * 0.2 + 's';
-        container.appendChild(confetti);
-        setTimeout(() => confetti.remove(), 1500);
-      }
-    }
-
-    // ===== Тост =====
-    function showToast(message, type = 'info') {
-      const toast = document.createElement('div');
-      toast.textContent = message;
-      const colors = {
-        success: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
-        error: 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
-        info: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
-        reward: 'linear-gradient(135deg, #f7971e 0%, #ffd200 100%)',
-      };
-      Object.assign(toast.style, {
-        position: 'fixed',
-        bottom: '24px',
-        left: '50%',
-        transform: 'translateX(-50%) translateY(100px)',
-        padding: '14px 24px',
-        background: colors[type] || colors.info,
-        color: type === 'success' ? '#0d3b2e' : type === 'reward' ? '#4a2600' : 'white',
-        borderRadius: '12px',
-        fontWeight: '600',
-        boxShadow: '0 10px 40px rgba(0,0,0,0.2)',
-        zIndex: '10000',
-        transition: 'transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1)',
-        fontSize: '14px',
-      });
-      document.body.appendChild(toast);
-      requestAnimationFrame(() => {
-        toast.style.transform = 'translateX(-50%) translateY(0)';
-      });
-      setTimeout(() => {
-        toast.style.transform = 'translateX(-50%) translateY(100px)';
-        setTimeout(() => toast.remove(), 500);
-      }, 2800);
-    }
-
-    // ===== Награды за серию =====
-    function checkRewardUnlocks(oldStreak, newStreak) {
-      const newlyUnlocked = [];
-      COLLECTION_AVATARS.forEach(av => {
-        if (newStreak >= av.req && !profile.unlockedAvatars.includes(av.emoji)) {
-          profile.unlockedAvatars.push(av.emoji);
-          newlyUnlocked.push(av);
-        }
-      });
-      if (newlyUnlocked.length > 0) {
-        saveProfile();
-        // Показываем баннер для последней (самой ценной) награды
-        const last = newlyUnlocked[newlyUnlocked.length - 1];
-        showRewardBanner(last);
-        // Показываем тосты для остальных
-        newlyUnlocked.slice(0, -1).forEach((av, i) => {
-          setTimeout(() => {
-            showToast(`🏆 Открыта аватарка: ${av.emoji} ${av.name}!`, 'reward');
-          }, 500 + i * 300);
-        });
-      }
-    }
-
-    function showRewardBanner(reward) {
-      const banner = document.getElementById('reward-banner');
-      document.getElementById('reward-banner-emoji').textContent = reward.emoji;
-      document.getElementById('reward-banner-name').textContent = `${reward.name} · серия ${reward.req} дней`;
-      banner.classList.add('show');
-      createConfetti();
-      setTimeout(createConfetti, 300);
-      playRewardSound();
-      setTimeout(() => banner.classList.remove('show'), 3500);
-    }
-
-    function getNextReward() {
-      for (const av of COLLECTION_AVATARS) {
-        if (profile.streak < av.req) return av;
-      }
-      return null;
-    }
-
-    function renderNextReward() {
-      const container = document.getElementById('next-reward-container');
-      const next = getNextReward();
-
-      if (!next) {
-        container.innerHTML = `
-          <div class="next-reward-card">
-            <div class="next-reward-header">
-              <div class="next-reward-emoji">👑</div>
-              <div class="next-reward-info">
-                <div class="next-reward-title">Все награды получены!</div>
-                <div class="next-reward-desc">Вы настоящий легендарный владелец питомцев</div>
-              </div>
-            </div>
-          </div>
-        `;
-        return;
-      }
-
-      const progress = Math.min(100, (profile.streak / next.req) * 100);
-      const remaining = next.req - profile.streak;
-
-      container.innerHTML = `
-        <div class="next-reward-card">
-          <div class="next-reward-header">
-            <div class="next-reward-emoji">${next.emoji}</div>
-            <div class="next-reward-info">
-              <div class="next-reward-title">Следующая: ${next.name}</div>
-              <div class="next-reward-desc">
-                Ещё ${remaining} ${pluralDays(remaining)} до открытия
-              </div>
-            </div>
-          </div>
-          <div class="next-reward-progress">
-            <div class="next-reward-progress-fill" style="width: ${progress}%"></div>
-          </div>
+      <div style="background:var(--section-bg);border-radius:12px;padding:16px;margin:12px 0;text-align:center;">
+        <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:1px;">
+          Номер карты получателя
         </div>
-      `;
-    }
-
-    function renderRewards() {
-      const grid = document.getElementById('rewards-grid');
-      grid.innerHTML = COLLECTION_AVATARS.map(av => {
-        const unlocked = profile.unlockedAvatars.includes(av.emoji);
-        return `
-          <div class="reward-card ${unlocked ? 'unlocked' : 'locked'}">
-            <div class="reward-emoji">${unlocked ? av.emoji : '❓'}</div>
-            <div class="reward-info">
-              <div class="reward-name">${unlocked ? av.name : '???'}</div>
-              <div class="reward-req">
-                ${unlocked ? '✓ Открыто' : `Серия ${av.req} ${pluralDays(av.req)}`}
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    // ===== История и streak =====
-    function getCompletedCount() {
-      return pets.reduce((sum, p) => sum + p.tasks.filter(t => t.done).length, 0);
-    }
-
-    function todayStr() {
-      return new Date().toISOString().slice(0, 10);
-    }
-
-    function recordCompletion() {
-      const today = todayStr();
-      if (!profile.history[today]) profile.history[today] = 0;
-      profile.history[today] += 1;
-      saveProfile();
-    }
-
-    function updateStreak() {
-      const today = todayStr();
-      const lastDate = profile.lastCompletionDate;
-      const oldStreak = profile.streak;
-
-      if (!lastDate) {
-        profile.streak = 1;
-        profile.lastCompletionDate = today;
-      } else if (lastDate === today) {
-        // не меняем
-      } else {
-        const last = new Date(lastDate);
-        const now = new Date(today);
-        const diffDays = Math.round((now - last) / (1000 * 60 * 60 * 24));
-        if (diffDays === 1) {
-          profile.streak += 1;
-          playStreakSound();
-        } else if (diffDays > 1) {
-          profile.streak = 1;
-        }
-        profile.lastCompletionDate = today;
-      }
-      saveProfile();
-
-      // Проверка наград
-      if (profile.streak > oldStreak) {
-        checkRewardUnlocks(oldStreak, profile.streak);
-      }
-    }
-
-    function hasPerfectDay() {
-      return Object.values(profile.history || {}).some(c => c >= 5);
-    }
-
-    // ===== Модалка задачи =====
-    function openTaskModal(petId) {
-      currentTaskPetId = petId;
-      const pet = pets.find(p => p.id === petId);
-      document.getElementById('modal-pet-name').textContent = pet.name;
-
-      document.getElementById('task-form').reset();
-      document.getElementById('task-time').value = '08:00';
-      document.querySelectorAll('.type-option').forEach(el => el.classList.remove('selected'));
-      document.querySelector('.type-option[data-type="food"]').classList.add('selected');
-      updateTaskTitlePlaceholder('food');
-
-      document.getElementById('task-modal').classList.add('active');
-      setTimeout(() => document.getElementById('task-title').focus(), 400);
-    }
-
-    function closeTaskModal() {
-      document.getElementById('task-modal').classList.remove('active');
-      currentTaskPetId = null;
-    }
-
-    function updateTaskTitlePlaceholder(type) {
-      const placeholders = {
-        food: 'Например: Утреннее кормление',
-        walk: 'Например: Прогулка в парке',
-        med: 'Например: Витамины',
-        groom: 'Например: Расчёсывание',
-      };
-      document.getElementById('task-title').placeholder = placeholders[type] || 'Название задачи';
-    }
-
-    document.getElementById('task-type-grid').addEventListener('click', (e) => {
-      const btn = e.target.closest('.type-option');
-      if (!btn) return;
-      document.querySelectorAll('.type-option').forEach(el => el.classList.remove('selected'));
-      btn.classList.add('selected');
-      updateTaskTitlePlaceholder(btn.dataset.type);
-    });
-
-    document.getElementById('modal-cancel').addEventListener('click', closeTaskModal);
-    document.getElementById('task-modal').addEventListener('click', (e) => {
-      if (e.target.id === 'task-modal') closeTaskModal();
-    });
-
-    // ===== Добавление задачи =====
-    document.getElementById('task-form').addEventListener('submit', (e) => {
-      e.preventDefault();
-      if (!currentTaskPetId) return;
-
-      const pet = pets.find(p => p.id === currentTaskPetId);
-      const type = document.querySelector('.type-option.selected').dataset.type;
-      const title = document.getElementById('task-title').value.trim();
-      const time = document.getElementById('task-time').value;
-      const repeat = document.getElementById('task-repeat').value;
-
-      if (!title) return;
-
-      pet.tasks.push({
-        id: generateId(), type, title, time, repeat,
-        done: false, lastDone: null,
-      });
-
-      savePets();
-      renderPets();
-      closeTaskModal();
-      createConfetti();
-      showToast(`✅ Задача «${title}» добавлена!`, 'success');
-      playCompleteSound();
-    });
-
-    // ===== Добавление питомца =====
-    document.getElementById('pet-form').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const name = document.getElementById('pet-name').value.trim();
-      const type = document.getElementById('pet-type').value;
-      if (!name) return;
-
-      const newPet = {
-        id: generateId(), name, type,
-        tasks: [], streak: 0, lastCompletedDate: null,
-      };
-
-      pets.push(newPet);
-      savePets();
-      renderPets();
-      e.target.reset();
-      createConfetti();
-      showToast(`🐾 ${name} добавлен!`, 'success');
-      playCompleteSound();
-      addXP(5);
-
-      setTimeout(() => openTaskModal(newPet.id), 400);
-    });
-
-    // ===== Рендер =====
-    function renderPets() {
-      const container = document.getElementById('pets-container');
-      if (pets.length === 0) {
-        container.innerHTML = '<p class="empty">Пока нет питомцев. Добавьте первого! 🐶</p>';
-        return;
-      }
-
-      container.innerHTML = pets.map((pet, index) => {
-        const petStreak = pet.streak || 0;
-        const streakHtml = petStreak > 0
-          ? `<span class="streak-badge active">🔥 ${petStreak} ${pluralDays(petStreak)}</span>`
-          : `<span class="streak-badge">🔥 Серия: 0</span>`;
-
-        const tasksHtml = pet.tasks.length === 0
-          ? '<div class="no-tasks">Нет задач. Нажмите «+ Задача», чтобы добавить.</div>'
-          : pet.tasks.map((task, i) => {
-              const t = TASK_TYPES[task.type] || TASK_TYPES.food;
-              return `
-                <div class="task-item ${task.type}" style="animation-delay: ${i * 0.05}s">
-                  <span class="task-icon">${t.icon}</span>
-                  <div class="task-info">
-                    <div class="task-name">${task.title}</div>
-                    <div class="task-time">${task.time} · ${getRepeatLabel(task.repeat)}</div>
-                  </div>
-                  <div class="task-actions">
-                    ${task.done
-                      ? `<span class="task-done-badge">✓ Готово</span>`
-                      : `<button class="btn-done" onclick="markTaskDone('${pet.id}','${task.id}')">✓</button>`}
-                    <button class="btn-remove-task" onclick="removeTask('${pet.id}','${task.id}')">🗑</button>
-                  </div>
-                </div>
-              `;
-            }).join('');
-
-        return `
-          <div class="pet-card" style="animation-delay: ${index * 0.1}s">
-            <div class="pet-header">
-              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                <h3>${pet.type === 'dog' ? '🐕' : pet.type === 'cat' ? '🐈' : '🐾'} ${pet.name}</h3>
-                ${streakHtml}
-              </div>
-              <div style="display:flex; gap:8px;">
-                <button class="btn-add-task" onclick="openTaskModal('${pet.id}')">+ Задача</button>
-                <button class="btn-delete" onclick="deletePet('${pet.id}')">🗑</button>
-              </div>
-            </div>
-            <div class="tasks-list">${tasksHtml}</div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function pluralDays(n) {
-      const mod10 = n % 10;
-      const mod100 = n % 100;
-      if (mod10 === 1 && mod100 !== 11) return 'день';
-      if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return 'дня';
-      return 'дней';
-    }
-
-    function getRepeatLabel(repeat) {
-      return {
-        daily: 'каждый день',
-        weekdays: 'по будням',
-        weekends: 'по выходным',
-        once: 'один раз',
-      }[repeat] || '';
-    }
-
-    // ===== Действия =====
-    window.markTaskDone = (petId, taskId) => {
-      const pet = pets.find(p => p.id === petId);
-      const task = pet.tasks.find(t => t.id === taskId);
-      task.done = true;
-      task.lastDone = new Date().toISOString();
-
-      const today = todayStr();
-      if (pet.lastCompletedDate !== today) {
-        const last = pet.lastCompletedDate ? new Date(pet.lastCompletedDate) : null;
-        const now = new Date(today);
-        if (last) {
-          const diff = Math.round((now - last) / (1000 * 60 * 60 * 24));
-          pet.streak = diff === 1 ? (pet.streak || 0) + 1 : 1;
-        } else {
-          pet.streak = 1;
-        }
-        pet.lastCompletedDate = today;
-      }
-
-      updateStreak();
-      recordCompletion();
-      addXP(10);
-
-      savePets();
-      renderPets();
-      createConfetti();
-      playCompleteSound();
-      showToast(`✅ «${task.title}» выполнено! +10 XP`, 'success');
-      checkAchievements();
-    };
-
-    window.removeTask = (petId, taskId) => {
-      if (!confirm('Удалить задачу?')) return;
-      const pet = pets.find(p => p.id === petId);
-      pet.tasks = pet.tasks.filter(t => t.id !== taskId);
-      savePets();
-      renderPets();
-      showToast('🗑 Задача удалена', 'info');
-    };
-
-    window.deletePet = (id) => {
-      if (!confirm('Удалить питомца со всеми задачами?')) return;
-      const pet = pets.find(p => p.id === id);
-      pets = pets.filter(p => p.id !== id);
-      savePets();
-      renderPets();
-      showToast(`🗑 ${pet.name} удалён`, 'info');
-    };
-
-    window.openTaskModal = openTaskModal;
-
-    // ===== Профиль =====
-    function openProfile() {
-      document.getElementById('profile-name-display').textContent = profile.name;
-      document.getElementById('profile-avatar-display').textContent = profile.avatar;
-      document.getElementById('profile-name-input').value = profile.name;
-      document.getElementById('profile-level-display').textContent = `Уровень ${profile.level} · ${profile.xp} XP`;
-
-      // Легендарная аватарка — свечение
-      const avatarDisplay = document.getElementById('profile-avatar-display');
-      const isLegendary = COLLECTION_AVATARS.find(a => a.emoji === profile.avatar && a.rarity === 'legendary');
-      avatarDisplay.classList.toggle('legendary', !!isLegendary);
-
-      document.getElementById('stat-streak').textContent = profile.streak || 0;
-      document.getElementById('stat-tasks').textContent = getCompletedCount();
-      document.getElementById('stat-pets').textContent = pets.length;
-
-      renderAvatarPickers();
-      renderNextReward();
-      renderRewards();
-
-      const melodyGrid = document.getElementById('melody-grid');
-      melodyGrid.innerHTML = Object.entries(MELODIES).map(([key, m]) => `
-        <button type="button" class="melody-option ${key === profile.melody ? 'selected' : ''}" data-melody="${key}">
-          ${m.name}
-        </button>
-      `).join('');
-
-      renderChart();
-      renderCalendar();
-      renderAchievements();
-      updateToggles();
-      applyTheme();
-
-      document.getElementById('profile-modal').classList.add('active');
-    }
-
-    function closeProfile() {
-      document.getElementById('profile-modal').classList.remove('active');
-    }
-
-    function renderAvatarPickers() {
-      const basicGrid = document.getElementById('emoji-grid-basic');
-      basicGrid.innerHTML = BASIC_AVATARS.map(emoji => `
-        <button type="button" class="emoji-option ${emoji === profile.avatar ? 'selected' : ''}" data-emoji="${emoji}">
-          ${emoji}
-        </button>
-      `).join('');
-      document.getElementById('basic-count').textContent = BASIC_AVATARS.length;
-
-      const collectionGrid = document.getElementById('emoji-grid-collection');
-      collectionGrid.innerHTML = COLLECTION_AVATARS.map(av => {
-        const unlocked = profile.unlockedAvatars.includes(av.emoji);
-        const isSelected = av.emoji === profile.avatar;
-        const classes = ['emoji-option', av.rarity];
-        if (!unlocked) classes.push('locked');
-        if (isSelected) classes.push('selected');
-
-        return `
-          <button type="button" class="${classes.join(' ')}"
-                  data-emoji="${av.emoji}"
-                  data-unlocked="${unlocked}"
-                  ${unlocked ? '' : 'disabled'}>
-            ${unlocked ? av.emoji : '?'}
-            ${!unlocked ? `<span class="lock-tooltip">Серия ${av.req} ${pluralDays(av.req)}</span>` : ''}
-          </button>
-        `;
-      }).join('');
-      const unlockedCount = profile.unlockedAvatars.filter(e => COLLECTION_AVATARS.some(a => a.emoji === e)).length;
-      document.getElementById('collection-count').textContent = `${unlockedCount}/${COLLECTION_AVATARS.length}`;
-    }
-
-    function renderChart() {
-      const chart = document.getElementById('activity-chart');
-      const days = [];
-      for (let i = 6; i >= 0; i--) {
-        const d = new Date();
-        d.setDate(d.getDate() - i);
-        const key = d.toISOString().slice(0, 10);
-        const count = (profile.history || {})[key] || 0;
-        days.push({
-          key, count,
-          label: ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'][d.getDay()],
-          isToday: i === 0,
-        });
-      }
-      const max = Math.max(...days.map(d => d.count), 1);
-
-      chart.innerHTML = days.map(d => `
-        <div class="chart-bar-wrapper">
-          <div class="chart-bar-value">${d.count || ''}</div>
-          <div class="chart-bar-container">
-            <div class="chart-bar ${d.count === 0 ? 'zero' : ''} ${d.isToday ? 'today-bar' : ''}"
-                 style="height: ${d.count === 0 ? 4 : Math.max((d.count / max) * 100, 8)}%"></div>
-          </div>
-          <div class="chart-bar-label">${d.label}</div>
+        <div style="font-size:1.3rem;font-weight:800;letter-spacing:2px;color:var(--text-main);">
+          9112 3801 6572 0253
         </div>
-      `).join('');
-    }
+        <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">
+          Получатель: Егор К.
+        </div>
+      </div>
 
-    function renderCalendar() {
-      const grid = document.getElementById('calendar-grid');
-      const year = calendarDate.getFullYear();
-      const month = calendarDate.getMonth();
-      const monthNames = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
-      document.getElementById('cal-title').textContent = `${monthNames[month]} ${year}`;
+      <input
+        type="text"
+        id="payer-last4"
+        placeholder="Последние 4 цифры ВАШЕЙ карты"
+        maxlength="4"
+        inputmode="numeric"
+        style="width:100%;margin-bottom:12px;"
+      >
 
-      const firstDay = new Date(year, month, 1);
-      const lastDay = new Date(year, month + 1, 0);
-      const startDow = (firstDay.getDay() + 6) % 7;
-      const totalDays = lastDay.getDate();
-      const today = todayStr();
+      <button type="button" class="btn-save" id="btn-i-paid" style="width:100%;">
+        ✅ Я перевёл — отправить уведомление
+      </button>
+      <button type="button" class="btn-cancel" id="pay-close" style="width:100%;margin-top:10px;">
+        Отмена
+      </button>
 
-      let html = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d => `<div class="calendar-dow">${d}</div>`).join('');
+      <div class="pay-secure" style="margin-top:10px;">
+        🔒 После проверки перевода Premium будет активирован вручную
+      </div>
+    </div>
 
-      for (let i = 0; i < startDow; i++) html += `<div class="calendar-day other-month"></div>`;
+    <div class="processing-overlay" id="pay-processing">
+      <div class="spinner"></div>
+      <div class="processing-text" id="proc-text">Ожидание подтверждения оплаты…</div>
+      <div class="processing-sub" id="proc-sub">Premium активируется после проверки перевода</div>
+      <button type="button" class="btn-cancel" id="proc-close" style="margin-top:16px;">Закрыть</button>
+    </div>
 
-      for (let day = 1; day <= totalDays; day++) {
-        const dateKey = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-        const count = (profile.history || {})[dateKey] || 0;
-        let cls = 'calendar-day';
-        if (dateKey === today) cls += ' today';
-        if (count >= 5) cls += ' completed-many';
-        else if (count >= 3) cls += ' completed-3';
-        else if (count >= 2) cls += ' completed-2';
-        else if (count >= 1) cls += ' completed-1';
-        html += `<div class="${cls}" title="${dateKey}: ${count} задач">${day}</div>`;
-      }
+  </div>
+</div>
 
-      grid.innerHTML = html;
-    }
+<div id="confetti-container"></div>
+<div class="banner level-up-banner" id="level-up-banner"><div class="banner-title">🎉 LEVEL UP!</div><div class="banner-subtitle">Уровень <span id="level-up-number">2</span></div></div>
+<div class="banner reward-banner" id="reward-banner"><span class="banner-emoji" id="reward-banner-emoji">🏆</span><div class="banner-title">НОВАЯ НАГРАДА!</div><div class="banner-subtitle" id="reward-banner-name"></div></div>
 
-    document.getElementById('cal-prev').addEventListener('click', () => {
-      calendarDate.setMonth(calendarDate.getMonth() - 1);
-      renderCalendar();
+<script>
+/* ============================================================
+   НАСТРОЙКИ
+   ============================================================ */
+const WORKER_URL = 'https://petreminderpay.kuzmicegor14.workers.dev';
+
+/* ============================================================
+   СОСТОЯНИЕ
+   ============================================================ */
+let pets = JSON.parse(localStorage.getItem('pets')) || [];
+let profile = JSON.parse(localStorage.getItem('profile')) || {};
+const DEF = {
+  name:'Пользователь',avatar:'👤',streak:0,lastCompletionDate:null,
+  soundEnabled:true,pushEnabled:true,completeSound:true,theme:'light',melody:'chime',
+  xp:0,level:1,history:{},unlockedAvatars:['👤'],isPremium:false,premiumUntil:null,premiumPlan:null,payments:[],
+  purchasedAvatars:[],purchasedItems:[],appliedItem:null,
+  pass:{startDate:null,progress:0,claimed:[],premiumPass:false}
+};
+profile = {...DEF, ...profile};
+if(!profile.history) profile.history={};
+if(!profile.pass) profile.pass={startDate:null,progress:0,claimed:[],premiumPass:false};
+
+let currentTaskPetId = null;
+let calendarDate = new Date();
+let selectedPetType = 'dog';
+let selectedPlan = 'month';
+let selectedPurchase = null;
+
+const savePets = () => localStorage.setItem('pets', JSON.stringify(pets));
+const saveProfile = () => localStorage.setItem('profile', JSON.stringify(profile));
+const generateId = () => Date.now().toString(36) + Math.random().toString(36).slice(2);
+
+/* ============================================================
+   СПРАВОЧНИКИ
+   ============================================================ */
+const PET_TYPES = {
+  dog:    {icon:'🐕', name:'Собака'},
+  cat:    {icon:'🐈', name:'Кошка'},
+  parrot: {icon:'🦜', name:'Попугай'},
+  hamster:{icon:'🐹', name:'Хомяк'},
+  rabbit: {icon:'🐰', name:'Кролик'},
+  guinea: {icon:'🐿️', name:'Мор. свинка'},
+  turtle: {icon:'🐢', name:'Черепаха'},
+  fish:   {icon:'🐠', name:'Рыбка'},
+  rat:    {icon:'🐀', name:'Крыса'},
+  chinch: {icon:'🦫', name:'Шиншилла'},
+  hedgehog:{icon:'🦔', name:'Ёж'},
+  snail:  {icon:'🐌', name:'Улитка'},
+};
+
+const TASK_TYPES = {
+  food:{icon:'🍖',label:'Кормление'},
+  walk:{icon:'🚶',label:'Выгул'},
+  med:{icon:'💊',label:'Лекарство'},
+  groom:{icon:'🛁',label:'Гигиена'},
+};
+
+const BASIC_AVATARS = ['👤','👨','👩','🧑','🧔','👱','👧','👦','🧓','👴','👵','🐶','🐱','🐰','🦊','🐻'];
+
+const COLLECTION_AVATARS = [
+  {emoji:'🐉',req:3,  name:'Дракончик',rarity:'rare',   price:2.90},
+  {emoji:'🦄',req:7,  name:'Единорог', rarity:'epic',   price:4.90},
+  {emoji:'🐲',req:14, name:'Дракон',   rarity:'epic',   price:6.90},
+  {emoji:'🦅',req:21, name:'Орёл',     rarity:'epic',   price:7.90},
+  {emoji:'🦁',req:30, name:'Лев',      rarity:'legendary',price:9.90},
+  {emoji:'🐺',req:45, name:'Волк',     rarity:'legendary',price:11.90},
+  {emoji:'🦉',req:60, name:'Сова',     rarity:'legendary',price:13.90},
+  {emoji:'👑',req:90, name:'Корона',   rarity:'legendary',price:19.90},
+  {emoji:'💎',req:120,name:'Алмаз',    rarity:'legendary',price:24.90},
+  {emoji:'🔥',req:180,name:'Феникс',   rarity:'legendary',price:29.90},
+];
+
+const SHOP_ITEMS = [
+  {id:'theme_sakura', icon:'🌸', name:'Сакура',        desc:'Розовый градиент фона',      price:9.90,  effect:{bg:'linear-gradient(135deg,#f6d365 0%,#fda085 50%,#fa709a 100%)'}},
+  {id:'theme_ocean',  icon:'🌊', name:'Океан',         desc:'Синий градиент фона',        price:9.90,  effect:{bg:'linear-gradient(135deg,#0f3460 0%,#16537e 50%,#4facfe 100%)'}},
+  {id:'theme_forest', icon:'🌲', name:'Лес',           desc:'Зелёный градиент фона',      price:9.90,  effect:{bg:'linear-gradient(135deg,#134e5e 0%,#71b280 100%)'}},
+  {id:'frame_gold',   icon:'🥇', name:'Золотая рамка', desc:'Золотое свечение карточек',  price:14.90, effect:{frame:'gold'}},
+  {id:'frame_neon',   icon:'💠', name:'Неон',          desc:'Неоновая рамка карточек',    price:14.90, effect:{frame:'neon'}},
+  {id:'frame_aurora', icon:'🌈', name:'Аврора',        desc:'Градиентная рамка',          price:19.90, effect:{frame:'aurora'}},
+  {id:'bg_stars',     icon:'✨', name:'Звёзды',        desc:'Звёздный оверлей',           price:7.90,  effect:{overlay:'radial-gradient(circle at 20% 30%,rgba(255,255,255,.15) 0,transparent 2px),radial-gradient(circle at 70% 60%,rgba(255,255,255,.15) 0,transparent 2px)'}},
+  {id:'bg_bokeh',     icon:'🫧', name:'Боке',          desc:'Мягкие круги на фоне',       price:7.90,  effect:{overlay:'radial-gradient(circle at 30% 40%,rgba(255,154,86,.15) 0,transparent 15%),radial-gradient(circle at 70% 60%,rgba(79,172,254,.15) 0,transparent 15%)'}},
+  {id:'font_serif',   icon:'📜', name:'Классика',      desc:'Шрифт с засечками',          price:4.90,  effect:{font:"Georgia,'Times New Roman',serif"}},
+  {id:'font_mono',    icon:'💻', name:'Терминал',      desc:'Моноширинный шрифт',         price:4.90,  effect:{font:"'Courier New',monospace"}},
+];
+
+const MELODIES = {
+  chime:{name:'🔔 Колокольчик',notes:[880,1100,1320]},
+  bell:{name:'🛎️ Звонок',notes:[660,880,660,880]},
+  pop:{name:'🎈 Поп',notes:[440,880]},
+  success:{name:'🎵 Мажор',notes:[523,659,784,1047]},
+};
+
+const ACHIEVEMENTS = [
+  {id:'first',icon:'🌟',name:'Первый шаг',condition:()=>getCompletedCount()>=1},
+  {id:'ten',icon:'⭐',name:'10 задач',condition:()=>getCompletedCount()>=10},
+  {id:'fifty',icon:'💫',name:'50 задач',condition:()=>getCompletedCount()>=50},
+  {id:'streak3',icon:'🔥',name:'3 дня',condition:()=>profile.streak>=3},
+  {id:'streak7',icon:'🏅',name:'7 дней',condition:()=>profile.streak>=7},
+  {id:'streak30',icon:'👑',name:'30 дней',condition:()=>profile.streak>=30},
+  {id:'pet2',icon:'🐾',name:'2 питомца',condition:()=>pets.length>=2},
+  {id:'pet5',icon:'🏡',name:'5 питомцев',condition:()=>pets.length>=5},
+  {id:'level5',icon:'⚡',name:'Уровень 5',condition:()=>profile.level>=5},
+  {id:'level10',icon:'💎',name:'Уровень 10',condition:()=>profile.level>=10},
+  {id:'perfect',icon:'🎯',name:'Идеальный день',condition:()=>hasPerfectDay()},
+  {id:'week',icon:'📅',name:'Неделя',condition:()=>Object.keys(profile.history||{}).length>=7},
+];
+
+const PASS_REWARDS = [];
+for(let i=1;i<=30;i++){
+  const free = i%3===0 ? {type:'avatar',emoji:COLLECTION_AVATARS[Math.min(Math.floor(i/3)-1,COLLECTION_AVATARS.length-1)].emoji,name:'Аватар'} 
+                       : i%5===0 ? {type:'item',id:'frame_gold',name:'Золотая рамка'}
+                       : {type:'xp',amount:50,name:'50 XP'};
+  const premium = i%2===0 
+    ? (i%10===0 ? {type:'item',id:['theme_sakura','theme_forest','frame_neon','bg_stars','frame_aurora'][Math.floor(i/10)%5],name:'Премиум предмет'}
+                : {type:'avatar',emoji:COLLECTION_AVATARS[Math.min(i,COLLECTION_AVATARS.length-1)].emoji,name:'Премиум аватар'})
+    : {type:'xp',amount:150,name:'150 XP'};
+  PASS_REWARDS.push({level:i,free,premium});
+}
+
+const PLANS = {
+  week:   {name:'Неделя',    price:3.90,  days:7},
+  month:  {name:'Месяц',     price:9.90,  days:30, best:true},
+  quarter:{name:'3 месяца',  price:24.90, days:90},
+  year:   {name:'Год',       price:79.90, days:365},
+  forever:{name:'Навсегда',  price:199.90,days:36500},
+};
+
+/* ============================================================
+   ТЕМА / ПРЕДМЕТЫ
+   ============================================================ */
+function applyTheme(){
+  document.body.setAttribute('data-theme',profile.theme);
+  document.getElementById('theme-toggle').textContent = profile.theme==='dark'?'☀️':'🌙';
+  document.getElementById('toggle-theme')?.classList.toggle('active',profile.theme==='dark');
+  applyItemEffects();
+}
+function applyItemEffects(){
+  const item = SHOP_ITEMS.find(i=>i.id===profile.appliedItem);
+  document.body.setAttribute('data-frame', item?.effect?.frame || '');
+  const root = document.documentElement.style;
+  if(item?.effect?.bg && profile.theme!=='dark'){
+    root.setProperty('--gradient-bg', item.effect.bg);
+  } else if(profile.theme!=='dark'){
+    root.setProperty('--gradient-bg','linear-gradient(135deg,#667eea 0%,#764ba2 100%)');
+  }
+  root.setProperty('--ui-bg-overlay', item?.effect?.overlay || 'none');
+  root.setProperty('--ui-font', item?.effect?.font || "'Segoe UI',system-ui,-apple-system,sans-serif");
+}
+document.getElementById('theme-toggle').addEventListener('click',()=>{
+  profile.theme = profile.theme==='dark'?'light':'dark';
+  saveProfile(); applyTheme(); playCompleteSound();
+});
+
+/* ============================================================
+   XP / ПАСС
+   ============================================================ */
+function xpNeeded(level){return 50+(level-1)*25;}
+function baseAddXP(amount){
+  profile.xp+=amount;
+  let lv=false;
+  while(profile.xp>=xpNeeded(profile.level)){profile.xp-=xpNeeded(profile.level);profile.level++;lv=true;}
+  saveProfile(); updateXPBar();
+  if(lv) showLevelUp(profile.level);
+}
+function addXP(amount){
+  const boosted = isPremiumActive()?Math.round(amount*1.5):amount;
+  baseAddXP(boosted);
+  addPassProgress(1);
+}
+function updateXPBar(){
+  const need=xpNeeded(profile.level);
+  const pct=Math.min(100,(profile.xp/need)*100);
+  document.getElementById('xp-level').textContent=profile.level;
+  document.getElementById('xp-current').textContent=profile.xp;
+  document.getElementById('xp-needed').textContent=need;
+  document.getElementById('xp-fill').style.width=pct+'%';
+}
+function showLevelUp(level){
+  const b=document.getElementById('level-up-banner');
+  document.getElementById('level-up-number').textContent=level;
+  b.classList.add('show'); createConfetti(); playLevelUpSound();
+  setTimeout(()=>b.classList.remove('show'),2500);
+}
+function initPassIfNeeded(){
+  if(!profile.pass.startDate){profile.pass.startDate=new Date().toISOString();saveProfile();}
+}
+function getPassDay(){
+  if(!profile.pass.startDate) return 0;
+  const diff=Math.floor((Date.now()-new Date(profile.pass.startDate).getTime())/(1000*60*60*24));
+  return Math.min(30,diff+1);
+}
+function addPassProgress(amount){
+  initPassIfNeeded();
+  profile.pass.progress=Math.min(30,(profile.pass.progress||0)+amount);
+  saveProfile();
+}
+function renderPass(){
+  const c=document.getElementById('pass-container');
+  if(!c) return;
+  initPassIfNeeded();
+  const current=Math.min(30,Math.max(1,getPassDay()));
+  const prog=profile.pass.progress||0;
+  const passPct=(prog/30)*100;
+  c.innerHTML=`
+    <div class="pass-header">
+      <div class="pass-title">🎫 Сезон 1 · ${profile.pass.premiumPass?'Premium':'Free'} Pass</div>
+      <div class="pass-subtitle">День ${current}/30 · Прогресс ${prog}/30</div>
+      <div class="pass-progress-bar"><div class="pass-progress-fill" style="width:${passPct}%"></div></div>
+    </div>
+    ${profile.pass.premiumPass
+      ? `<div class="pass-buy-btn" style="background:var(--gradient-action);color:#0d3b2e">✅ Premium Pass активен</div>`
+      : `<button class="pass-buy-btn" onclick="buyPass()">👑 Купить Premium Pass · 19.90 BYN</button>`}
+    <div class="pass-levels">
+      ${PASS_REWARDS.map(r=>{
+        const reached=prog>=r.level;
+        const isCurrent=Math.floor(prog)===r.level-1;
+        const key=(profile.pass.premiumPass?'prem_':'free_')+r.level;
+        const claimed=profile.pass.claimed.includes(key);
+        const reward=profile.pass.premiumPass?r.premium:r.free;
+        const emoji=reward.type==='avatar'?reward.emoji:reward.type==='item'?SHOP_ITEMS.find(i=>i.id===reward.id)?.icon:'⚡';
+        const label=reward.type==='xp'?`${reward.amount} XP`:reward.name;
+        return `<div class="pass-level ${reached?'reached':''} ${isCurrent?'current':''}" onclick="claimPassReward(${r.level})" title="Уровень ${r.level}: ${label}">
+          <div class="pass-level-num">${r.level}</div>
+          <div class="pass-level-emoji">${claimed?'✅':emoji}</div>
+          <div class="pass-level-reward">${label}</div>
+          ${!reached?`<div class="pass-level-locked">🔒</div>`:''}
+        </div>`;
+      }).join('')}
+    </div>`;
+}
+window.claimPassReward=(lvl)=>{
+  const prog=profile.pass.progress||0;
+  if(prog<lvl){showToast('🔒 Уровень ещё не достигнут','error');return;}
+  const key=(profile.pass.premiumPass?'prem_':'free_')+lvl;
+  if(profile.pass.claimed.includes(key)){showToast('Уже получено','info');return;}
+  const r=PASS_REWARDS[lvl-1];
+  const reward=profile.pass.premiumPass?r.premium:r.free;
+  if(reward.type==='xp') baseAddXP(reward.amount);
+  else if(reward.type==='avatar'){ if(!profile.unlockedAvatars.includes(reward.emoji)) profile.unlockedAvatars.push(reward.emoji); }
+  else if(reward.type==='item'){ if(!profile.purchasedItems.includes(reward.id)) profile.purchasedItems.push(reward.id); }
+  profile.pass.claimed.push(key);
+  saveProfile(); renderPass(); createConfetti(); playRewardSound();
+  showToast(`🎁 Получено: ${reward.name||reward.amount+' XP'}`,'reward');
+};
+
+/* ============================================================
+   PREMIUM (ручной перевод)
+   ============================================================ */
+function isPremiumActive(){
+  if(!profile.isPremium) return false;
+  if(profile.premiumPlan==='forever') return true;
+  if(!profile.premiumUntil) return false;
+  return new Date(profile.premiumUntil) > new Date();
+}
+function renderPremiumBadge(){
+  const b=document.getElementById('pro-badge');
+  if(b) b.style.display = isPremiumActive()?'inline-flex':'none';
+  document.getElementById('header-avatar').textContent = profile.avatar;
+}
+function openPremiumModal(){
+  if(isPremiumActive()){showToast(`👑 Premium до ${formatDate(profile.premiumUntil)}`,'reward');return;}
+  selectedPurchase={kind:'sub'};
+  resetPayForm();
+  document.getElementById('premium-modal').classList.add('active');
+}
+function openPayment(){
+  resetPayForm();
+  document.getElementById('premium-modal').classList.add('active');
+}
+function resetPayForm(){
+  document.getElementById('pay-step-form').style.display='';
+  document.getElementById('pay-processing').classList.remove('active');
+  document.getElementById('payer-last4').value='';
+  const isSub = selectedPurchase?.kind==='sub';
+  const plansC = document.getElementById('plans-grid-container');
+  if(plansC) plansC.style.display = isSub?'block':'none';
+  const price = isSub ? PLANS[selectedPlan].price : (selectedPurchase?.price||0);
+  document.getElementById('pay-total').textContent = price.toFixed(2)+' BYN';
+  if(isSub) renderPlans();
+}
+function closePremiumModal(){document.getElementById('premium-modal').classList.remove('active');}
+function renderPlans(){
+  const grid=document.getElementById('plans-grid');
+  if(!grid) return;
+  grid.innerHTML=Object.entries(PLANS).map(([k,p])=>`
+    <div class="plan-card ${k===selectedPlan?'selected':''}" data-plan="${k}">
+      ${p.best?'<span class="plan-best">ВЫГОДНО</span>':''}
+      <div class="plan-name">${p.name}</div>
+      <div class="plan-price">${p.price.toFixed(2)} <small>BYN</small></div>
+    </div>`).join('');
+}
+document.getElementById('plans-grid').addEventListener('click',e=>{
+  const c=e.target.closest('.plan-card'); if(!c) return;
+  selectedPlan=c.dataset.plan;
+  document.querySelectorAll('.plan-card').forEach(x=>x.classList.remove('selected'));
+  c.classList.add('selected');
+  document.getElementById('pay-total').textContent=PLANS[selectedPlan].price.toFixed(2)+' BYN';
+});
+
+document.getElementById('btn-i-paid').addEventListener('click',async()=>{
+  const last4=document.getElementById('payer-last4').value.replace(/\D/g,'').slice(-4);
+  if(last4.length!==4){showToast('Введите 4 цифры вашей карты','error');return;}
+  const isSub=selectedPurchase?.kind==='sub';
+  const price=isSub?PLANS[selectedPlan].price:(selectedPurchase?.price||0);
+  const planName=isSub?'Подписка '+PLANS[selectedPlan].name:(selectedPurchase?.name||'Покупка');
+
+  const btn=document.getElementById('btn-i-paid');
+  btn.disabled=true; btn.textContent='Отправка…';
+
+  try{
+    const res=await fetch(WORKER_URL,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({plan:planName,price:price.toFixed(2),cardLast4:last4,userName:profile.name||'Гость'})
     });
-    document.getElementById('cal-next').addEventListener('click', () => {
-      calendarDate.setMonth(calendarDate.getMonth() + 1);
-      renderCalendar();
-    });
+    const data=await res.json();
+    if(data.ok){
+      showToast('✅ Уведомление отправлено! Ожидайте подтверждения.','success');
+      document.getElementById('pay-step-form').style.display='none';
+      document.getElementById('pay-processing').classList.add('active');
+    }else{
+      showToast('Ошибка: '+(data.error||'попробуйте позже'),'error');
+      btn.disabled=false; btn.textContent='✅ Я перевёл — отправить уведомление';
+    }
+  }catch(e){
+    showToast('Ошибка сети. Проверьте подключение.','error');
+    btn.disabled=false; btn.textContent='✅ Я перевёл — отправить уведомление';
+  }
+});
+document.getElementById('pay-close').addEventListener('click',closePremiumModal);
+document.getElementById('proc-close').addEventListener('click',closePremiumModal);
+document.getElementById('premium-modal').addEventListener('click',e=>{if(e.target.id==='premium-modal')closePremiumModal();});
+document.getElementById('open-premium').addEventListener('click',openPremiumModal);
 
-    function renderAchievements() {
-      const grid = document.getElementById('achievements-grid');
-      grid.innerHTML = ACHIEVEMENTS.map(a => {
-        const unlocked = a.condition();
-        return `
-          <div class="achievement ${unlocked ? 'unlocked' : ''}" title="${a.name}">
-            <div class="achievement-icon">${a.icon}</div>
-            <div class="achievement-name">${a.name}</div>
+function formatDate(iso){if(!iso) return '—';return new Date(iso).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});}
+
+window.buyAvatar=(emoji)=>{
+  const av=COLLECTION_AVATARS.find(a=>a.emoji===emoji);
+  if(!av) return;
+  selectedPurchase={kind:'avatar',name:'Аватар '+av.name,price:av.price,avatarEmoji:emoji};
+  openPayment();
+};
+window.buyItem=(id)=>{
+  const it=SHOP_ITEMS.find(i=>i.id===id);
+  if(!it) return;
+  selectedPurchase={kind:'item',name:'Предмет '+it.name,price:it.price,itemId:id};
+  openPayment();
+};
+window.buyPass=()=>{
+  selectedPurchase={kind:'pass',name:'Premium Pass',price:19.90};
+  openPayment();
+};
+window.applyItem=(id)=>{
+  const it=SHOP_ITEMS.find(i=>i.id===id);
+  if(!it) return;
+  profile.appliedItem=profile.appliedItem===id?null:id;
+  saveProfile(); applyTheme();
+  if(document.getElementById('profile-modal').classList.contains('active')) openProfile();
+  showToast(profile.appliedItem?`✨ Применено: ${it.name}`:'Отменено','success');
+};
+
+/* ============================================================
+   ЗВУК
+   ============================================================ */
+let audioCtx=null;
+function initAudio(){
+  if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==='suspended') audioCtx.resume();
+  return audioCtx;
+}
+function playNotes(freqs,type='sine',vol=.15){
+  const ctx=initAudio();
+  freqs.forEach((f,i)=>{
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    o.type=type; o.frequency.value=f; o.connect(g); g.connect(ctx.destination);
+    const st=ctx.currentTime+i*.12;
+    g.gain.setValueAtTime(0,st);
+    g.gain.linearRampToValueAtTime(vol,st+.02);
+    g.gain.exponentialRampToValueAtTime(.001,st+.25);
+    o.start(st); o.stop(st+.3);
+  });
+}
+const playNotificationSound=()=>{if(!profile.soundEnabled)return;const m=MELODIES[profile.melody]||MELODIES.chime;playNotes(m.notes);};
+const playCompleteSound=()=>{if(!profile.completeSound)return;playNotes([523.25,659.25,783.99,1046.5],'triangle',.2);};
+const playLevelUpSound=()=>playNotes([523,587,659,784,880,1047],'sine',.25);
+const playStreakSound=()=>playNotes([523,587,659,784,880],'sine',.15);
+const playRewardSound=()=>playNotes([523,659,784,1047,1319,1568],'triangle',.3);
+
+/* ============================================================
+   УВЕДОМЛЕНИЯ
+   ============================================================ */
+async function requestNotificationPermission(){
+  if(!('Notification' in window)){showToast('Нет поддержки','error');return;}
+  const p=await Notification.requestPermission();
+  if(p==='granted'){
+    profile.pushEnabled=true; saveProfile(); updateToggles(); registerServiceWorker();
+    new Notification('🐾 Уведомления включены!',{body:'Будем напоминать о задачах'});
+    showToast('Уведомления активированы ✨','success');
+    playNotificationSound();
+  }
+}
+async function registerServiceWorker(){
+  if(!('serviceWorker' in navigator)) return;
+  try{
+    const code=`self.addEventListener('install',e=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('message',e=>{if(e.data&&e.data.type==='notify'){self.registration.showNotification(e.data.title,{body:e.data.body,vibrate:[200,100,200]});}});`;
+    const url=URL.createObjectURL(new Blob([code],{type:'application/javascript'}));
+    window.swRegistration=await navigator.serviceWorker.register(url);
+  }catch(e){console.log(e);}
+}
+function sendBackgroundNotification(title,body){
+  if(window.swRegistration?.active) window.swRegistration.active.postMessage({type:'notify',title,body});
+  else if(profile.pushEnabled && Notification.permission==='granted') new Notification(title,{body});
+  playNotificationSound();
+}
+
+/* ============================================================
+   КОНФЕТТИ / ТОСТЫ
+   ============================================================ */
+function createConfetti(){
+  const c=document.getElementById('confetti-container');
+  const colors=['#ff9a56','#ff6b6b','#4facfe','#00f2fe','#43e97b','#38f9d7','#fa709a','#ffe259','#8e2de2','#f7971e'];
+  for(let i=0;i<40;i++){
+    const d=document.createElement('div'); d.className='confetti';
+    d.style.left=Math.random()*100+'%'; d.style.top='50%';
+    d.style.background=colors[Math.floor(Math.random()*colors.length)];
+    d.style.setProperty('--x',(Math.random()-.5)*700+'px');
+    d.style.setProperty('--y',(Math.random()-.5)*700+'px');
+    d.style.animationDelay=Math.random()*.2+'s';
+    c.appendChild(d); setTimeout(()=>d.remove(),1500);
+  }
+}
+function showToast(msg,type='info'){
+  const t=document.createElement('div'); t.textContent=msg;
+  const colors={success:'linear-gradient(135deg,#43e97b,#38f9d7)',error:'linear-gradient(135deg,#fa709a,#fee140)',info:'linear-gradient(135deg,#4facfe,#00f2fe)',reward:'linear-gradient(135deg,#f7971e,#ffd200)'};
+  Object.assign(t.style,{position:'fixed',bottom:'24px',left:'50%',transform:'translateX(-50%) translateY(100px)',padding:'14px 24px',background:colors[type]||colors.info,color:type==='success'?'#0d3b2e':type==='reward'?'#4a2600':'#fff',borderRadius:'12px',fontWeight:'600',boxShadow:'0 10px 40px rgba(0,0,0,.2)',zIndex:'10000',transition:'transform .5s cubic-bezier(.34,1.56,.64,1)',fontSize:'14px'});
+  document.body.appendChild(t);
+  requestAnimationFrame(()=>{t.style.transform='translateX(-50%) translateY(0)';});
+  setTimeout(()=>{t.style.transform='translateX(-50%) translateY(100px)';setTimeout(()=>t.remove(),500);},2800);
+}
+
+/* ============================================================
+   НАГРАДЫ / STREAK
+   ============================================================ */
+function checkRewardUnlocks(oldS,newS){
+  const arr=[];
+  COLLECTION_AVATARS.forEach(a=>{if(newS>=a.req && !profile.unlockedAvatars.includes(a.emoji)){profile.unlockedAvatars.push(a.emoji);arr.push(a);}});
+  if(arr.length){ saveProfile(); showRewardBanner(arr[arr.length-1]); arr.slice(0,-1).forEach((a,i)=>setTimeout(()=>showToast(`🏆 Аватар: ${a.emoji} ${a.name}!`,'reward'),500+i*300)); }
+}
+function showRewardBanner(r){
+  const b=document.getElementById('reward-banner');
+  document.getElementById('reward-banner-emoji').textContent=r.emoji;
+  document.getElementById('reward-banner-name').textContent=`${r.name} · серия ${r.req} дней`;
+  b.classList.add('show'); createConfetti(); playRewardSound();
+  setTimeout(()=>b.classList.remove('show'),3500);
+}
+function getNextReward(){for(const a of COLLECTION_AVATARS) if(profile.streak<a.req) return a; return null;}
+function renderNextReward(){
+  const c=document.getElementById('next-reward-container');
+  const n=getNextReward();
+  if(!n){c.innerHTML=`<div class="next-reward-card"><div class="next-reward-header"><div class="next-reward-emoji">👑</div><div class="next-reward-info"><div class="next-reward-title">Все награды получены!</div><div class="next-reward-desc">Легенда</div></div></div></div>`;return;}
+  const p=Math.min(100,(profile.streak/n.req)*100);
+  c.innerHTML=`<div class="next-reward-card"><div class="next-reward-header"><div class="next-reward-emoji">${n.emoji}</div><div class="next-reward-info"><div class="next-reward-title">Следующая: ${n.name}</div><div class="next-reward-desc">Ещё ${n.req-profile.streak} ${pluralDays(n.req-profile.streak)}</div></div></div><div class="next-reward-progress"><div class="next-reward-progress-fill" style="width:${p}%"></div></div></div>`;
+}
+function renderRewards(){
+  const g=document.getElementById('rewards-grid');
+  g.innerHTML=COLLECTION_AVATARS.map(a=>{
+    const u=profile.unlockedAvatars.includes(a.emoji);
+    return `<div class="reward-card ${u?'unlocked':'locked'}"><div class="reward-emoji">${u?a.emoji:'❓'}</div><div class="reward-info"><div class="reward-name">${u?a.name:'???'}</div><div class="reward-req">${u?'✓ Открыто':`Серия ${a.req} ${pluralDays(a.req)}`}</div></div></div>`;
+  }).join('');
+}
+function getCompletedCount(){return pets.reduce((s,p)=>s+p.tasks.filter(t=>t.done).length,0);}
+function todayStr(){return new Date().toISOString().slice(0,10);}
+function recordCompletion(){const t=todayStr();profile.history[t]=(profile.history[t]||0)+1;saveProfile();}
+function updateStreak(){
+  const t=todayStr(),ld=profile.lastCompletionDate,oldS=profile.streak;
+  if(!ld){profile.streak=1;profile.lastCompletionDate=t;}
+  else if(ld===t){}
+  else{
+    const d=Math.round((new Date(t)-new Date(ld))/(1000*60*60*24));
+    if(d===1){profile.streak++;playStreakSound();}
+    else if(d>1){profile.streak=1;}
+    profile.lastCompletionDate=t;
+  }
+  saveProfile();
+  if(profile.streak>oldS) checkRewardUnlocks(oldS,profile.streak);
+}
+function hasPerfectDay(){return Object.values(profile.history||{}).some(c=>c>=5);}
+function pluralDays(n){const a=n%10,b=n%100;if(a===1&&b!==11)return'день';if(a>=2&&a<=4&&(b<10||b>=20))return'дня';return'дней';}
+function getRepeatLabel(r){return{daily:'каждый день',weekdays:'по будням',weekends:'по выходным',once:'один раз'}[r]||'';}
+
+/* ============================================================
+   МОДАЛКА ЗАДАЧИ
+   ============================================================ */
+function openTaskModal(petId){
+  currentTaskPetId=petId;
+  const pet=pets.find(p=>p.id===petId);
+  document.getElementById('modal-pet-name').textContent=pet.name;
+  document.getElementById('task-form').reset();
+  document.getElementById('task-time').value='08:00';
+  document.querySelectorAll('.type-option').forEach(el=>el.classList.remove('selected'));
+  document.querySelector('.type-option[data-type="food"]').classList.add('selected');
+  updateTaskTitlePlaceholder('food');
+  document.getElementById('task-modal').classList.add('active');
+  setTimeout(()=>document.getElementById('task-title').focus(),400);
+}
+function closeTaskModal(){document.getElementById('task-modal').classList.remove('active');currentTaskPetId=null;}
+function updateTaskTitlePlaceholder(t){
+  const m={food:'Утреннее кормление',walk:'Прогулка в парке',med:'Витамины',groom:'Расчёсывание'};
+  document.getElementById('task-title').placeholder=m[t]||'Название задачи';
+}
+document.getElementById('task-type-grid').addEventListener('click',e=>{
+  const b=e.target.closest('.type-option'); if(!b) return;
+  document.querySelectorAll('.type-option').forEach(x=>x.classList.remove('selected'));
+  b.classList.add('selected'); updateTaskTitlePlaceholder(b.dataset.type);
+});
+document.getElementById('modal-cancel').addEventListener('click',closeTaskModal);
+document.getElementById('task-modal').addEventListener('click',e=>{if(e.target.id==='task-modal')closeTaskModal();});
+
+document.getElementById('task-form').addEventListener('submit',e=>{
+  e.preventDefault();
+  if(!currentTaskPetId) return;
+  const pet=pets.find(p=>p.id===currentTaskPetId);
+  const type=document.querySelector('.type-option.selected').dataset.type;
+  const title=document.getElementById('task-title').value.trim();
+  const time=document.getElementById('task-time').value;
+  const repeat=document.getElementById('task-repeat').value;
+  if(!title) return;
+  pet.tasks.push({id:generateId(),type,title,time,repeat,done:false,lastDone:null});
+  savePets(); renderPets(); closeTaskModal(); createConfetti();
+  showToast(`✅ «${title}» добавлена!`,'success');
+  playCompleteSound();
+});
+
+/* ============================================================
+   ВЫБОР ТИПА ПИТОМЦА
+   ============================================================ */
+function renderPetTypePicker(){
+  const c=document.getElementById('pet-type-picker');
+  c.innerHTML=Object.entries(PET_TYPES).map(([k,p])=>`
+    <button type="button" class="pet-type-btn ${k===selectedPetType?'selected':''}" data-type="${k}">
+      <span class="pt-icon">${p.icon}</span>
+      <span>${p.name}</span>
+    </button>`).join('');
+}
+document.getElementById('pet-type-picker').addEventListener('click',e=>{
+  const b=e.target.closest('.pet-type-btn'); if(!b) return;
+  selectedPetType=b.dataset.type;
+  document.querySelectorAll('.pet-type-btn').forEach(x=>x.classList.remove('selected'));
+  b.classList.add('selected');
+  const rect=b.getBoundingClientRect();
+  const icon=PET_TYPES[selectedPetType].icon;
+  for(let i=0;i<8;i++){
+    const el=document.createElement('div');
+    el.className='flying-emoji'; el.textContent=icon;
+    el.style.left=(rect.left+rect.width/2)+'px';
+    el.style.top=(rect.top+rect.height/2)+'px';
+    el.style.setProperty('--dx',((Math.random()-.5)*300)+'px');
+    el.style.setProperty('--dy',((Math.random()-.7)*300)+'px');
+    el.style.animationDelay=(i*0.04)+'s';
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(),1200);
+  }
+  playNotificationSound();
+});
+
+/* ============================================================
+   ЛИМИТ ПИТОМЦЕВ
+   ============================================================ */
+function canAddPet(){return isPremiumActive() || pets.length < 1;}
+function updatePetLimitNote(){
+  const note=document.getElementById('pet-limit-note');
+  if(isPremiumActive()){
+    note.innerHTML='👑 Premium · питомцев без лимита';
+  }else{
+    note.innerHTML=`👤 Бесплатно: ${pets.length}/1 питомец. <a href="#" id="limit-upgrade" style="color:#667eea;font-weight:700">Получить Premium →</a>`;
+    document.getElementById('limit-upgrade')?.addEventListener('click',e=>{e.preventDefault();openPremiumModal();});
+  }
+}
+
+document.getElementById('pet-form').addEventListener('submit',e=>{
+  e.preventDefault();
+  const name=document.getElementById('pet-name').value.trim();
+  if(!name) return;
+  if(!canAddPet()){
+    showToast('🔒 Бесплатно — только 1 питомец. Оформите Premium!','error');
+    playNotificationSound();
+    setTimeout(openPremiumModal,800);
+    return;
+  }
+  const newPet={id:generateId(),name,type:selectedPetType,tasks:[],streak:0,lastCompletedDate:null};
+  pets.push(newPet);
+  savePets(); renderPets(); updatePetLimitNote();
+  e.target.reset();
+  createConfetti();
+  showToast(`🐾 ${name} добавлен!`,'success');
+  playCompleteSound();
+  addXP(5);
+  setTimeout(()=>openTaskModal(newPet.id),400);
+});
+
+/* ============================================================
+   РЕНДЕР ПИТОМЦЕВ
+   ============================================================ */
+function renderPets(){
+  const c=document.getElementById('pets-container');
+  if(pets.length===0){c.innerHTML='<p class="empty">Пока нет питомцев. Добавьте первого! 🐶</p>';updatePetLimitNote();return;}
+  c.innerHTML=pets.map((pet,idx)=>{
+    const pt=PET_TYPES[pet.type]||PET_TYPES.dog;
+    const s=pet.streak||0;
+    const sh=s>0?`<span class="streak-badge active">🔥 ${s} ${pluralDays(s)}</span>`:`<span class="streak-badge">🔥 Серия: 0</span>`;
+    const th=pet.tasks.length===0?'<div class="no-tasks">Нет задач. Нажмите «+ Задача».</div>':
+      pet.tasks.map((t,i)=>{const tt=TASK_TYPES[t.type]||TASK_TYPES.food;return`
+        <div class="task-item ${t.type}" style="animation-delay:${i*.05}s">
+          <span class="task-icon">${tt.icon}</span>
+          <div class="task-info"><div class="task-name">${t.title}</div><div class="task-time">${t.time} · ${getRepeatLabel(t.repeat)}</div></div>
+          <div class="task-actions">
+            ${t.done?`<span class="task-done-badge">✓ Готово</span>`:`<button class="btn-done" onclick="markTaskDone('${pet.id}','${t.id}')">✓</button>`}
+            <button class="btn-remove-task" onclick="removeTask('${pet.id}','${t.id}')">🗑</button>
           </div>
-        `;
-      }).join('');
-    }
+        </div>`;}).join('');
+    return `<div class="pet-card" style="animation-delay:${idx*.1}s">
+      <div class="pet-header">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <h3><span class="pet-emoji-big">${pt.icon}</span> ${pet.name}</h3>
+          ${sh}
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn-add-task" onclick="openTaskModal('${pet.id}')">+ Задача</button>
+          <button class="btn-delete" onclick="deletePet('${pet.id}')">🗑</button>
+        </div>
+      </div>
+      <div class="tasks-list">${th}</div>
+    </div>`;
+  }).join('');
+  updatePetLimitNote();
+}
 
-    function checkAchievements() {
-      if (document.getElementById('profile-modal').classList.contains('active')) {
-        renderAchievements();
-      }
-    }
+window.markTaskDone=(petId,taskId)=>{
+  const pet=pets.find(p=>p.id===petId);
+  const task=pet.tasks.find(t=>t.id===taskId);
+  task.done=true; task.lastDone=new Date().toISOString();
+  const today=todayStr();
+  if(pet.lastCompletedDate!==today){
+    const last=pet.lastCompletedDate?new Date(pet.lastCompletedDate):null;
+    if(last){const d=Math.round((new Date(today)-last)/(1000*60*60*24));pet.streak=d===1?(pet.streak||0)+1:1;}
+    else pet.streak=1;
+    pet.lastCompletedDate=today;
+  }
+  updateStreak(); recordCompletion(); addXP(10);
+  savePets(); renderPets(); createConfetti(); playCompleteSound();
+  showToast(`✅ «${task.title}» · +${isPremiumActive()?15:10} XP`,'success');
+  checkAchievements();
+};
+window.removeTask=(pid,tid)=>{if(!confirm('Удалить задачу?'))return;const p=pets.find(p=>p.id===pid);p.tasks=p.tasks.filter(t=>t.id!==tid);savePets();renderPets();showToast('🗑 Удалено','info');};
+window.deletePet=(id)=>{if(!confirm('Удалить питомца?'))return;const p=pets.find(p=>p.id===id);pets=pets.filter(p=>p.id!==id);savePets();renderPets();showToast(`🗑 ${p.name} удалён`,'info');};
+window.openTaskModal=openTaskModal;
 
-    function updateToggles() {
-      document.getElementById('toggle-push').classList.toggle('active', profile.pushEnabled);
-      document.getElementById('toggle-sound').classList.toggle('active', profile.soundEnabled);
-      document.getElementById('toggle-complete-sound').classList.toggle('active', profile.completeSound);
-      document.getElementById('toggle-theme').classList.toggle('active', profile.theme === 'dark');
-    }
+/* ============================================================
+   ПРОФИЛЬ
+   ============================================================ */
+function openProfile(){
+  document.getElementById('profile-name-display').textContent=profile.name;
+  document.getElementById('profile-avatar-display').textContent=profile.avatar;
+  document.getElementById('profile-name-input').value=profile.name;
+  document.getElementById('profile-level-display').textContent=`Уровень ${profile.level} · ${profile.xp} XP`;
+  const isL=COLLECTION_AVATARS.find(a=>a.emoji===profile.avatar&&a.rarity==='legendary');
+  document.getElementById('profile-avatar-display').classList.toggle('legendary',!!isL);
+  document.getElementById('stat-streak').textContent=profile.streak||0;
+  document.getElementById('stat-tasks').textContent=getCompletedCount();
+  document.getElementById('stat-pets').textContent=pets.length;
+  renderAvatarPickers(); renderNextReward(); renderRewards(); renderPass(); renderProfileStatus(); renderPayments(); renderShop();
+  const mg=document.getElementById('melody-grid');
+  mg.innerHTML=Object.entries(MELODIES).map(([k,m])=>`<button type="button" class="melody-option ${k===profile.melody?'selected':''}" data-melody="${k}">${m.name}</button>`).join('');
+  renderChart(); renderCalendar(); renderAchievements(); updateToggles(); applyTheme(); renderPremiumBadge();
+  document.getElementById('profile-modal').classList.add('active');
+}
+function closeProfile(){document.getElementById('profile-modal').classList.remove('active');}
 
-    // Обработчик выбора аватара (оба грида)
-    document.getElementById('emoji-grid-basic').addEventListener('click', (e) => {
-      const btn = e.target.closest('.emoji-option');
-      if (!btn || btn.classList.contains('locked')) return;
-      document.querySelectorAll('.emoji-option').forEach(el => el.classList.remove('selected'));
-      btn.classList.add('selected');
-    });
+function renderAvatarPickers(){
+  const bg=document.getElementById('emoji-grid-basic');
+  bg.innerHTML=BASIC_AVATARS.map(e=>`<button type="button" class="emoji-option ${e===profile.avatar?'selected':''}" data-emoji="${e}">${e}</button>`).join('');
+  document.getElementById('basic-count').textContent=BASIC_AVATARS.length;
+  const cg=document.getElementById('emoji-grid-collection');
+  cg.innerHTML=COLLECTION_AVATARS.map(a=>{
+    const unlocked=profile.unlockedAvatars.includes(a.emoji);
+    const canBuy=!unlocked;
+    const isSel=a.emoji===profile.avatar;
+    const cls=['emoji-option',a.rarity]; if(!unlocked)cls.push('locked'); if(isSel)cls.push('selected');
+    return `<button type="button" class="${cls.join(' ')}" data-emoji="${a.emoji}" ${unlocked?'':'disabled'} title="${a.name}">
+      ${unlocked?a.emoji:'?'}
+      ${canBuy?`<span class="emoji-price-tag" onclick="event.stopPropagation();buyAvatar('${a.emoji}')">${a.price} BYN</span>`:''}
+    </button>`;
+  }).join('');
+  const uc=profile.unlockedAvatars.filter(e=>COLLECTION_AVATARS.some(a=>a.emoji===e)).length;
+  document.getElementById('collection-count').textContent=`${uc}/${COLLECTION_AVATARS.length}`;
+}
+function renderShop(){
+  const g=document.getElementById('shop-grid');
+  g.innerHTML=SHOP_ITEMS.map(it=>{
+    const owned=profile.purchasedItems.includes(it.id);
+    const applied=profile.appliedItem===it.id;
+    return `<div class="shop-item ${owned?'owned':''} ${applied?'applied':''}">
+      <div class="shop-item-icon">${it.icon}</div>
+      <div class="shop-item-info">
+        <div class="shop-item-name">${it.name}</div>
+        <div class="shop-item-desc">${it.desc}</div>
+        ${!owned?`<div class="shop-item-price">${it.price.toFixed(2)} BYN</div>`:''}
+      </div>
+      ${owned
+        ? `<button class="shop-item-btn apply" onclick="applyItem('${it.id}')">${applied?'✓':'Применить'}</button>`
+        : `<button class="shop-item-btn" onclick="buyItem('${it.id}')">Купить</button>`}
+    </div>`;
+  }).join('');
+}
+function renderProfileStatus(){
+  const c=document.getElementById('profile-status-container');
+  if(isPremiumActive()){
+    const t=profile.premiumPlan==='forever'?'навсегда':`до ${formatDate(profile.premiumUntil)}`;
+    c.innerHTML=`<div class="profile-status pro"><span style="font-size:1.4rem">👑</span><div style="flex:1"><div>Premium ${t}</div><div style="font-size:11px;opacity:.8">+50% XP · Без лимита питомцев</div></div></div>`;
+  }else{
+    c.innerHTML=`<div class="profile-status free" style="justify-content:space-between"><span>👤 Бесплатно · ${pets.length}/1 питомец</span><button class="btn-premium" onclick="openPremiumModal()" style="padding:8px 14px;font-size:12px">👑 Апгрейд</button></div>`;
+  }
+}
+function renderPayments(){
+  const l=document.getElementById('payments-list');
+  if(!profile.payments.length){l.innerHTML=`<div style="text-align:center;padding:16px;color:var(--text-soft);font-size:12px">Нет платежей</div>`;return;}
+  l.innerHTML=profile.payments.slice().reverse().map(p=>`
+    <div class="payment-row">
+      <div class="pr-left">💳 ${p.label} · ${p.card}</div>
+      <div class="pr-right"><div style="font-weight:700;color:var(--text-main)">${p.amount.toFixed(2)} BYN</div><div>${new Date(p.date).toLocaleDateString('ru-RU')}</div></div>
+    </div>`).join('');
+}
+function renderChart(){
+  const ch=document.getElementById('activity-chart');
+  const days=[];
+  for(let i=6;i>=0;i--){
+    const d=new Date();d.setDate(d.getDate()-i);
+    const k=d.toISOString().slice(0,10);
+    days.push({count:(profile.history||{})[k]||0,label:['Вс','Пн','Вт','Ср','Чт','Пт','Сб'][d.getDay()],isToday:i===0});
+  }
+  const max=Math.max(...days.map(d=>d.count),1);
+  ch.innerHTML=days.map(d=>`<div class="chart-bar-wrapper"><div class="chart-bar-value">${d.count||''}</div><div class="chart-bar-container"><div class="chart-bar ${d.count===0?'zero':''} ${d.isToday?'today-bar':''}" style="height:${d.count===0?4:Math.max((d.count/max)*100,8)}%"></div></div><div class="chart-bar-label">${d.label}</div></div>`).join('');
+}
+function renderCalendar(){
+  const g=document.getElementById('calendar-grid');
+  const y=calendarDate.getFullYear(),m=calendarDate.getMonth();
+  const names=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+  document.getElementById('cal-title').textContent=`${names[m]} ${y}`;
+  const fd=new Date(y,m,1),ld=new Date(y,m+1,0);
+  const start=(fd.getDay()+6)%7,total=ld.getDate(),today=todayStr();
+  let h=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d=>`<div class="calendar-dow">${d}</div>`).join('');
+  for(let i=0;i<start;i++) h+=`<div class="calendar-day other-month"></div>`;
+  for(let d=1;d<=total;d++){
+    const k=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const c=(profile.history||{})[k]||0;
+    let cl='calendar-day'; if(k===today)cl+=' today';
+    if(c>=5)cl+=' completed-many';else if(c>=3)cl+=' completed-3';else if(c>=2)cl+=' completed-2';else if(c>=1)cl+=' completed-1';
+    h+=`<div class="${cl}" title="${k}: ${c}">${d}</div>`;
+  }
+  g.innerHTML=h;
+}
+document.getElementById('cal-prev').addEventListener('click',()=>{calendarDate.setMonth(calendarDate.getMonth()-1);renderCalendar();});
+document.getElementById('cal-next').addEventListener('click',()=>{calendarDate.setMonth(calendarDate.getMonth()+1);renderCalendar();});
+function renderAchievements(){
+  document.getElementById('achievements-grid').innerHTML=ACHIEVEMENTS.map(a=>{
+    const u=a.condition();
+    return `<div class="achievement ${u?'unlocked':''}" title="${a.name}"><div class="achievement-icon">${a.icon}</div><div class="achievement-name">${a.name}</div></div>`;
+  }).join('');
+}
+function checkAchievements(){if(document.getElementById('profile-modal').classList.contains('active'))renderAchievements();}
+function updateToggles(){
+  document.getElementById('toggle-push').classList.toggle('active',profile.pushEnabled);
+  document.getElementById('toggle-sound').classList.toggle('active',profile.soundEnabled);
+  document.getElementById('toggle-complete-sound').classList.toggle('active',profile.completeSound);
+  document.getElementById('toggle-theme').classList.toggle('active',profile.theme==='dark');
+}
 
-    document.getElementById('emoji-grid-collection').addEventListener('click', (e) => {
-      const btn = e.target.closest('.emoji-option');
-      if (!btn || btn.classList.contains('locked')) return;
-      document.querySelectorAll('.emoji-option').forEach(el => el.classList.remove('selected'));
-      btn.classList.add('selected');
-    });
+document.getElementById('emoji-grid-basic').addEventListener('click',e=>{
+  const b=e.target.closest('.emoji-option'); if(!b||b.classList.contains('locked')) return;
+  document.querySelectorAll('.emoji-option').forEach(x=>x.classList.remove('selected'));
+  b.classList.add('selected');
+});
+document.getElementById('emoji-grid-collection').addEventListener('click',e=>{
+  const b=e.target.closest('.emoji-option'); if(!b||b.classList.contains('locked')) return;
+  document.querySelectorAll('.emoji-option').forEach(x=>x.classList.remove('selected'));
+  b.classList.add('selected');
+});
+document.getElementById('melody-grid').addEventListener('click',e=>{
+  const b=e.target.closest('.melody-option'); if(!b) return;
+  document.querySelectorAll('.melody-option').forEach(x=>x.classList.remove('selected'));
+  b.classList.add('selected');
+  playNotes(MELODIES[b.dataset.melody].notes);
+});
+document.getElementById('toggle-push').addEventListener('click',function(){
+  this.classList.toggle('active'); profile.pushEnabled=this.classList.contains('active');
+  if(profile.pushEnabled && Notification.permission!=='granted') requestNotificationPermission();
+  saveProfile();
+});
+document.getElementById('toggle-sound').addEventListener('click',function(){
+  this.classList.toggle('active'); profile.soundEnabled=this.classList.contains('active');
+  saveProfile(); if(profile.soundEnabled) playNotificationSound();
+});
+document.getElementById('toggle-complete-sound').addEventListener('click',function(){
+  this.classList.toggle('active'); profile.completeSound=this.classList.contains('active');
+  saveProfile(); if(profile.completeSound) playCompleteSound();
+});
+document.getElementById('toggle-theme').addEventListener('click',function(){
+  this.classList.toggle('active'); profile.theme=this.classList.contains('active')?'dark':'light';
+  saveProfile(); applyTheme();
+});
+document.getElementById('profile-save').addEventListener('click',()=>{
+  const n=document.getElementById('profile-name-input').value.trim();
+  const em=document.querySelector('.emoji-option.selected');
+  const md=document.querySelector('.melody-option.selected');
+  if(n) profile.name=n;
+  if(em && !em.classList.contains('locked')) profile.avatar=em.dataset.emoji;
+  if(md) profile.melody=md.dataset.melody;
+  saveProfile(); renderPremiumBadge(); closeProfile();
+  showToast('💾 Сохранено','success'); playCompleteSound();
+});
+document.getElementById('profile-cancel').addEventListener('click',closeProfile);
+document.getElementById('profile-modal').addEventListener('click',e=>{if(e.target.id==='profile-modal')closeProfile();});
+document.getElementById('open-profile').addEventListener('click',openProfile);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeTaskModal();closeProfile();closePremiumModal();}});
 
-    document.getElementById('melody-grid').addEventListener('click', (e) => {
-      const btn = e.target.closest('.melody-option');
-      if (!btn) return;
-      document.querySelectorAll('.melody-option').forEach(el => el.classList.remove('selected'));
-      btn.classList.add('selected');
-      const melody = MELODIES[btn.dataset.melody];
-      playNotes(melody.notes);
-    });
+/* ============================================================
+   ПЛАНИРОВЩИК
+   ============================================================ */
+function checkReminders(){
+  const n=new Date();
+  const t=`${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`;
+  pets.forEach(p=>p.tasks.forEach(task=>{
+    if(task.time===t && !task.done) sendBackgroundNotification('🐾 Напоминание',`${TASK_TYPES[task.type].icon} ${p.name}: ${task.title}`);
+  }));
+}
+setInterval(checkReminders,60000);
 
-    document.getElementById('toggle-push').addEventListener('click', function() {
-      this.classList.toggle('active');
-      profile.pushEnabled = this.classList.contains('active');
-      if (profile.pushEnabled && Notification.permission !== 'granted') {
-        requestNotificationPermission();
-      }
-      saveProfile();
-    });
-
-    document.getElementById('toggle-sound').addEventListener('click', function() {
-      this.classList.toggle('active');
-      profile.soundEnabled = this.classList.contains('active');
-      saveProfile();
-      if (profile.soundEnabled) playNotificationSound();
-    });
-
-    document.getElementById('toggle-complete-sound').addEventListener('click', function() {
-      this.classList.toggle('active');
-      profile.completeSound = this.classList.contains('active');
-      saveProfile();
-      if (profile.completeSound) playCompleteSound();
-    });
-
-    document.getElementById('toggle-theme').addEventListener('click', function() {
-      this.classList.toggle('active');
-      profile.theme = this.classList.contains('active') ? 'dark' : 'light';
-      saveProfile();
-      applyTheme();
-    });
-
-    document.getElementById('profile-save').addEventListener('click', () => {
-      const newName = document.getElementById('profile-name-input').value.trim();
-      const selectedEmoji = document.querySelector('.emoji-option.selected');
-      const selectedMelody = document.querySelector('.melody-option.selected');
-
-      if (newName) profile.name = newName;
-      if (selectedEmoji && !selectedEmoji.classList.contains('locked')) {
-        profile.avatar = selectedEmoji.dataset.emoji;
-      }
-      if (selectedMelody) profile.melody = selectedMelody.dataset.melody;
-
-      saveProfile();
-      updateHeaderAvatar();
-      closeProfile();
-      showToast('💾 Профиль сохранён!', 'success');
-      playCompleteSound();
-    });
-
-    document.getElementById('profile-cancel').addEventListener('click', closeProfile);
-    document.getElementById('profile-modal').addEventListener('click', (e) => {
-      if (e.target.id === 'profile-modal') closeProfile();
-    });
-    document.getElementById('open-profile').addEventListener('click', openProfile);
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        closeTaskModal();
-        closeProfile();
-      }
-    });
-
-    function updateHeaderAvatar() {
-      document.getElementById('header-avatar').textContent = profile.avatar;
-    }
-
-    // ===== Планировщик =====
-    function checkReminders() {
-      const now = new Date();
-      const time = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
-      pets.forEach(pet => {
-        pet.tasks.forEach(task => {
-          if (task.time === time && !task.done) {
-            sendBackgroundNotification('🐾 Напоминание', `${TASK_TYPES[task.type].icon} ${pet.name}: ${task.title}`);
-          }
-        });
-      });
-    }
-
-    setInterval(checkReminders, 60 * 1000);
-
-    // ===== Инициализация =====
-    document.getElementById('enable-notifications').addEventListener('click', () => {
-      playNotificationSound();
-      requestNotificationPermission();
-    });
-
-    applyTheme();
-    updateHeaderAvatar();
-    updateXPBar();
-    renderPets();
-    registerServiceWorker();
-  </script>
+/* ============================================================
+   INIT
+   ============================================================ */
+document.getElementById('enable-notifications').addEventListener('click',()=>{playNotificationSound();requestNotificationPermission();});
+renderPetTypePicker();
+applyTheme();
+renderPremiumBadge();
+updateXPBar();
+renderPets();
+registerServiceWorker();
+initPassIfNeeded();
+renderPlans();
+</script>
 </body>
 </html>
