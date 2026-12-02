@@ -6,7 +6,6 @@
 <title>🐾 PetReminder — напоминания о питомцах</title>
 
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' style='stop-color:%23667eea'/%3E%3Cstop offset='100%25' style='stop-color:%23764ba2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='22' fill='url(%23g)'/%3E%3Ctext x='50' y='72' font-size='60' text-anchor='middle'%3E🐾%3C/text%3E%3C/svg%3E">
-<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' style='stop-color:%23667eea'/%3E%3Cstop offset='100%25' style='stop-color:%23764ba2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='22' fill='url(%23g)'/%3E%3Ctext x='50' y='72' font-size='60' text-anchor='middle'%3E🐾%3C/text%3E%3C/svg%3E">
 <meta name="theme-color" content="#667eea">
 <meta name="description" content="PetReminder — напоминания о питомцах, задачи, серия дней, XP и награды.">
 
@@ -560,7 +559,7 @@ input:focus,select:focus{border-color:#667eea;box-shadow:0 0 0 4px rgba(102,126,
    НАСТРОЙКИ
    ============================================================ */
 const WORKER_URL = 'https://payments.kuzmicegor14.workers.dev';
-const API_BASE = WORKER_URL; // алиас для удобства
+const API_BASE = WORKER_URL;
 
 /* ============================================================
    СОСТОЯНИЕ
@@ -583,12 +582,12 @@ let calendarDate = new Date();
 let selectedPetType = 'dog';
 let selectedPlan = 'month';
 let selectedPurchase = null;
+let lastPayerLast4 = '';
 
 const savePets = () => localStorage.setItem('pets', JSON.stringify(pets));
 const saveProfile = () => localStorage.setItem('profile', JSON.stringify(profile));
 const generateId = () => Date.now().toString(36) + Math.random().toString(36).slice(2);
 
-// Постоянный ID пользователя — ПОСЛЕ объявления saveProfile
 if (!profile.userId) {
   profile.userId = 'u_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   saveProfile();
@@ -808,7 +807,7 @@ window.claimPassReward=(lvl)=>{
 };
 
 /* ============================================================
-   PREMIUM (ручной перевод + проверка статуса)
+   PREMIUM
    ============================================================ */
 function isPremiumActive(){
   if(!profile.isPremium) return false;
@@ -842,7 +841,10 @@ function resetPayForm(){
   document.getElementById('pay-total').textContent = price.toFixed(2)+' BYN';
   if(isSub) renderPlans();
 }
-function closePremiumModal(){document.getElementById('premium-modal').classList.remove('active');}
+function closePremiumModal(){
+  stopPaymentPolling();
+  document.getElementById('premium-modal').classList.remove('active');
+}
 function renderPlans(){
   const grid=document.getElementById('plans-grid');
   if(!grid) return;
@@ -864,6 +866,7 @@ document.getElementById('plans-grid').addEventListener('click',e=>{
 document.getElementById('btn-i-paid').addEventListener('click',async()=>{
   const last4=document.getElementById('payer-last4').value.replace(/\D/g,'').slice(-4);
   if(last4.length!==4){showToast('Введите 4 цифры вашей карты','error');return;}
+  lastPayerLast4 = last4;
   const isSub=selectedPurchase?.kind==='sub';
   const price=isSub?PLANS[selectedPlan].price:(selectedPurchase?.price||0);
   const planName=isSub?'Подписка '+PLANS[selectedPlan].name:(selectedPurchase?.name||'Покупка');
@@ -888,6 +891,7 @@ document.getElementById('btn-i-paid').addEventListener('click',async()=>{
       showToast('✅ Уведомление отправлено! Ожидайте подтверждения.','success');
       document.getElementById('pay-step-form').style.display='none';
       document.getElementById('pay-processing').classList.add('active');
+      startPaymentPolling();
     }else{
       showToast('Ошибка: '+(data.error||'попробуйте позже'),'error');
       btn.disabled=false; btn.textContent='✅ Я перевёл — отправить уведомление';
@@ -897,6 +901,84 @@ document.getElementById('btn-i-paid').addEventListener('click',async()=>{
     btn.disabled=false; btn.textContent='✅ Я перевёл — отправить уведомление';
   }
 });
+
+/* ============================================================
+   АВТОПРОВЕРКА ОПЛАТЫ + УВЕДОМЛЕНИЕ О ПОКУПКЕ
+   ============================================================ */
+let paymentPollTimer = null;
+
+function stopPaymentPolling() {
+  if (paymentPollTimer) {
+    clearInterval(paymentPollTimer);
+    paymentPollTimer = null;
+  }
+}
+
+function startPaymentPolling() {
+  stopPaymentPolling();
+  let attempts = 0;
+  const MAX_ATTEMPTS = 120; // ~10 минут при интервале 5 сек
+
+  paymentPollTimer = setInterval(async () => {
+    attempts++;
+    if (attempts > MAX_ATTEMPTS) {
+      stopPaymentPolling();
+      showToast('⏳ Время ожидания истекло. Нажмите «Проверить оплату» вручную.', 'info');
+      return;
+    }
+
+    try {
+      const res = await fetch(`${API_BASE}/check?id=${profile.userId}`);
+      const data = await res.json();
+
+      if (data.ok && data.status === 'paid') {
+        stopPaymentPolling();
+        activatePremiumAfterPayment();
+      }
+    } catch (e) {
+      // сеть моргнула — попробуем на следующем тике
+    }
+  }, 5000);
+}
+
+function activatePremiumAfterPayment() {
+  profile.isPremium = true;
+  profile.premiumPlan = selectedPlan;
+
+  if (selectedPlan === 'forever') {
+    profile.premiumUntil = null;
+    profile.premiumPlan = 'forever';
+  } else {
+    const until = new Date();
+    until.setDate(until.getDate() + PLANS[selectedPlan].days);
+    profile.premiumUntil = until.toISOString();
+  }
+
+  const price = PLANS[selectedPlan]?.price || selectedPurchase?.price || 0;
+  const label = selectedPurchase?.kind === 'sub'
+    ? 'Подписка ' + PLANS[selectedPlan].name
+    : (selectedPurchase?.name || 'Покупка');
+
+  profile.payments.push({
+    label,
+    card: '****' + lastPayerLast4,
+    amount: price,
+    date: new Date().toISOString(),
+  });
+
+  saveProfile();
+  renderPremiumBadge();
+  closePremiumModal();
+  createConfetti();
+  playRewardSound();
+  updatePetLimitNote();
+
+  showToast('👑 Premium куплен! Все функции открыты.', 'reward');
+
+  if (document.getElementById('profile-modal').classList.contains('active')) {
+    openProfile();
+  }
+}
 
 document.getElementById('btn-check-payment')?.addEventListener('click', async () => {
   const btn = document.getElementById('btn-check-payment');
@@ -908,24 +990,10 @@ document.getElementById('btn-check-payment')?.addEventListener('click', async ()
     const data = await res.json();
 
     if (data.ok && data.status === 'paid') {
-      profile.isPremium = true;
-      profile.premiumPlan = selectedPlan;
-      if (selectedPlan === 'forever') {
-        profile.premiumUntil = null;
-        profile.premiumPlan = 'forever';
-      } else {
-        const until = new Date();
-        until.setDate(until.getDate() + PLANS[selectedPlan].days);
-        profile.premiumUntil = until.toISOString();
-      }
-      saveProfile();
-      renderPremiumBadge();
-      closePremiumModal();
-      createConfetti();
-      playRewardSound();
-      showToast('👑 Premium активирован!', 'reward');
+      stopPaymentPolling();
+      activatePremiumAfterPayment();
     } else if (data.ok && data.status === 'pending') {
-      showToast('⏳ Оплата ещё не подтверждена. Попробуйте через минуту.', 'info');
+      showToast('⏳ Оплата ещё не подтверждена. Ждём…', 'info');
       btn.disabled = false;
       btn.textContent = '🔄 Проверить оплату';
     } else {
