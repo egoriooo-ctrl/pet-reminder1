@@ -6,7 +6,6 @@
 <title>🐾 PetReminder — напоминания о питомцах</title>
 
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' style='stop-color:%23667eea'/%3E%3Cstop offset='100%25' style='stop-color:%23764ba2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='22' fill='url(%23g)'/%3E%3Ctext x='50' y='72' font-size='60' text-anchor='middle'%3E🐾%3C/text%3E%3C/svg%3E">
-<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' style='stop-color:%23667eea'/%3E%3Cstop offset='100%25' style='stop-color:%23764ba2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='22' fill='url(%23g)'/%3E%3Ctext x='50' y='72' font-size='60' text-anchor='middle'%3E🐾%3C/text%3E%3C/svg%3E">
 <meta name="theme-color" content="#667eea">
 <meta name="description" content="PetReminder — напоминания о питомцах, задачи, серия дней, XP и награды.">
 
@@ -486,25 +485,20 @@ input:focus,select:focus{border-color:#667eea;box-shadow:0 0 0 4px rgba(102,126,
   </div>
 </div>
 
-<!-- Premium: ручной перевод + проверка статуса -->
 <div class="modal-overlay" id="premium-modal">
   <div class="modal" style="position:relative;max-width:460px;">
-
     <div id="pay-step-form">
       <h3>💳 Перевод на карту</h3>
       <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">
         Выберите тариф, переведите точную сумму и нажмите кнопку ниже
       </p>
-
       <div id="plans-grid-container">
         <div class="plans-grid" id="plans-grid"></div>
       </div>
-
       <div class="pay-summary">
         <span>Сумма к переводу</span>
         <span id="pay-total">9.90 BYN</span>
       </div>
-
       <div style="background:var(--section-bg);border-radius:12px;padding:16px;margin:12px 0;text-align:center;">
         <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:1px;">
           Номер карты получателя
@@ -516,23 +510,13 @@ input:focus,select:focus{border-color:#667eea;box-shadow:0 0 0 4px rgba(102,126,
           Получатель: Егор К.
         </div>
       </div>
-
-      <input
-        type="text"
-        id="payer-last4"
-        placeholder="Последние 4 цифры ВАШЕЙ карты"
-        maxlength="4"
-        inputmode="numeric"
-        style="width:100%;margin-bottom:12px;"
-      >
-
+      <input type="text" id="payer-last4" placeholder="Последние 4 цифры ВАШЕЙ карты" maxlength="4" inputmode="numeric" style="width:100%;margin-bottom:12px;">
       <button type="button" class="btn-save" id="btn-i-paid" style="width:100%;">
         ✅ Я перевёл — отправить уведомление
       </button>
       <button type="button" class="btn-cancel" id="pay-close" style="width:100%;margin-top:10px;">
         Отмена
       </button>
-
       <div class="pay-secure" style="margin-top:10px;">
         🔒 После проверки перевода Premium будет активирован
       </div>
@@ -547,7 +531,6 @@ input:focus,select:focus{border-color:#667eea;box-shadow:0 0 0 4px rgba(102,126,
       </button>
       <button type="button" class="btn-cancel" id="proc-close" style="margin-top:8px;">Закрыть</button>
     </div>
-
   </div>
 </div>
 
@@ -559,7 +542,8 @@ input:focus,select:focus{border-color:#667eea;box-shadow:0 0 0 4px rgba(102,126,
 /* ============================================================
    НАСТРОЙКИ
    ============================================================ */
-const WORKER_URL = 'https://petreminderpay.kuzmicegor14.workers.dev';
+const WORKER_URL = 'https://payments.kuzmicegor14.workers.dev';
+const API_BASE = WORKER_URL;
 
 /* ============================================================
    СОСТОЯНИЕ
@@ -582,12 +566,12 @@ let calendarDate = new Date();
 let selectedPetType = 'dog';
 let selectedPlan = 'month';
 let selectedPurchase = null;
+let lastPayerLast4 = '';
 
 const savePets = () => localStorage.setItem('pets', JSON.stringify(pets));
 const saveProfile = () => localStorage.setItem('profile', JSON.stringify(profile));
 const generateId = () => Date.now().toString(36) + Math.random().toString(36).slice(2);
 
-// Постоянный ID пользователя — ПОСЛЕ объявления saveProfile
 if (!profile.userId) {
   profile.userId = 'u_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   saveProfile();
@@ -807,7 +791,7 @@ window.claimPassReward=(lvl)=>{
 };
 
 /* ============================================================
-   PREMIUM (ручной перевод + проверка статуса)
+   PREMIUM
    ============================================================ */
 function isPremiumActive(){
   if(!profile.isPremium) return false;
@@ -841,7 +825,10 @@ function resetPayForm(){
   document.getElementById('pay-total').textContent = price.toFixed(2)+' BYN';
   if(isSub) renderPlans();
 }
-function closePremiumModal(){document.getElementById('premium-modal').classList.remove('active');}
+function closePremiumModal(){
+  stopPaymentPolling();
+  document.getElementById('premium-modal').classList.remove('active');
+}
 function renderPlans(){
   const grid=document.getElementById('plans-grid');
   if(!grid) return;
@@ -863,6 +850,7 @@ document.getElementById('plans-grid').addEventListener('click',e=>{
 document.getElementById('btn-i-paid').addEventListener('click',async()=>{
   const last4=document.getElementById('payer-last4').value.replace(/\D/g,'').slice(-4);
   if(last4.length!==4){showToast('Введите 4 цифры вашей карты','error');return;}
+  lastPayerLast4 = last4;
   const isSub=selectedPurchase?.kind==='sub';
   const price=isSub?PLANS[selectedPlan].price:(selectedPurchase?.price||0);
   const planName=isSub?'Подписка '+PLANS[selectedPlan].name:(selectedPurchase?.name||'Покупка');
@@ -871,7 +859,7 @@ document.getElementById('btn-i-paid').addEventListener('click',async()=>{
   btn.disabled=true; btn.textContent='Отправка…';
 
   try{
-    const res=await fetch(WORKER_URL,{
+    const res=await fetch(API_BASE,{
       method:'POST',
       headers:{'Content-Type':'application/json'},
       body:JSON.stringify({
@@ -887,6 +875,7 @@ document.getElementById('btn-i-paid').addEventListener('click',async()=>{
       showToast('✅ Уведомление отправлено! Ожидайте подтверждения.','success');
       document.getElementById('pay-step-form').style.display='none';
       document.getElementById('pay-processing').classList.add('active');
+      startPaymentPolling();
     }else{
       showToast('Ошибка: '+(data.error||'попробуйте позже'),'error');
       btn.disabled=false; btn.textContent='✅ Я перевёл — отправить уведомление';
@@ -897,34 +886,96 @@ document.getElementById('btn-i-paid').addEventListener('click',async()=>{
   }
 });
 
+/* ============================================================
+   АВТОПРОВЕРКА ОПЛАТЫ + АКТИВАЦИЯ PREMIUM
+   ============================================================ */
+let paymentPollTimer = null;
+
+function stopPaymentPolling() {
+  if (paymentPollTimer) {
+    clearInterval(paymentPollTimer);
+    paymentPollTimer = null;
+  }
+}
+
+function startPaymentPolling() {
+  stopPaymentPolling();
+  let attempts = 0;
+  const MAX_ATTEMPTS = 120;
+
+  paymentPollTimer = setInterval(async () => {
+    attempts++;
+    if (attempts > MAX_ATTEMPTS) {
+      stopPaymentPolling();
+      showToast('⏳ Время ожидания истекло. Нажмите «Проверить оплату» вручную.', 'info');
+      return;
+    }
+
+    try {
+      const res = await fetch(`${API_BASE}/check?id=${profile.userId}`);
+      const data = await res.json();
+
+      if (data.ok && data.status === 'paid') {
+        stopPaymentPolling();
+        activatePremiumAfterPayment();
+      }
+    } catch (e) {}
+  }, 5000);
+}
+
+function activatePremiumAfterPayment() {
+  profile.isPremium = true;
+  profile.premiumPlan = selectedPlan;
+
+  if (selectedPlan === 'forever') {
+    profile.premiumUntil = null;
+    profile.premiumPlan = 'forever';
+  } else {
+    const until = new Date();
+    until.setDate(until.getDate() + PLANS[selectedPlan].days);
+    profile.premiumUntil = until.toISOString();
+  }
+
+  const price = PLANS[selectedPlan]?.price || selectedPurchase?.price || 0;
+  const label = selectedPurchase?.kind === 'sub'
+    ? 'Подписка ' + PLANS[selectedPlan].name
+    : (selectedPurchase?.name || 'Покупка');
+
+  profile.payments.push({
+    label,
+    card: '****' + (lastPayerLast4 || ''),
+    amount: price,
+    date: new Date().toISOString(),
+  });
+
+  saveProfile();
+  renderPremiumBadge();
+  closePremiumModal();
+  createConfetti();
+  playRewardSound();
+  updatePetLimitNote();
+
+  showToast('👑 Premium куплен! Все функции открыты.', 'reward');
+
+  if (document.getElementById('profile-modal').classList.contains('active')) {
+    openProfile();
+  }
+}
+
 document.getElementById('btn-check-payment')?.addEventListener('click', async () => {
   const btn = document.getElementById('btn-check-payment');
   btn.disabled = true;
   btn.textContent = 'Проверка…';
 
   try {
-    const res = await fetch(`${WORKER_URL}/check?id=${profile.userId}`);
+    const res = await fetch(`${API_BASE}/check?id=${profile.userId}`);
     const data = await res.json();
 
     if (data.ok && data.status === 'paid') {
-      profile.isPremium = true;
-      profile.premiumPlan = selectedPlan;
-      if (selectedPlan === 'forever') {
-        profile.premiumUntil = null;
-        profile.premiumPlan = 'forever';
-      } else {
-        const until = new Date();
-        until.setDate(until.getDate() + PLANS[selectedPlan].days);
-        profile.premiumUntil = until.toISOString();
-      }
-      saveProfile();
-      renderPremiumBadge();
-      closePremiumModal();
-      createConfetti();
-      playRewardSound();
-      showToast('👑 Premium активирован!', 'reward');
+      stopPaymentPolling();
+      activatePremiumAfterPayment();
     } else if (data.ok && data.status === 'pending') {
-      showToast('⏳ Оплата ещё не подтверждена. Попробуйте через минуту.', 'info');
+      showToast('⏳ Оплата ещё не подтверждена. Ждём…', 'info');
       btn.disabled = false;
       btn.textContent = '🔄 Проверить оплату';
     } else {
